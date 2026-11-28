@@ -803,23 +803,23 @@ html[dir=rtl] #editAmount { text-align: end; }
 .settingsBtn:hover { background: var(--surface2); }
 #settingsOverlay { display: none; position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(4px); z-index: 55; align-items: center; justify-content: center; }
 #settingsOverlay.show { display: flex; }
-.settingsDialog { width: min(380px, 94vw); max-height: 96vh; overflow-y: auto; padding: 12px 16px; gap: 0; }
-.settingsDialog .settingsHead { margin: 0 0 4px; font-size: 17px; }
+.settingsDialog { width: min(400px, 95vw); max-height: 97vh; overflow-y: auto; padding: clamp(12px, 1.9vh, 18px) 18px; gap: 0; }
+.settingsDialog .settingsHead { margin: 0 0 clamp(4px, 0.8vh, 8px); font-size: clamp(18px, 2.6vh, 21px); }
 .setPage { display: none; flex-direction: column; }
 .setPage.show { display: flex; }
-.settingsDialog .switchRow { padding: 5px 0; gap: 12px; }
+.settingsDialog .switchRow { padding: clamp(5px, 1.05vh, 10px) 0; gap: 14px; }
 .settingsDialog .switchRow + .switchRow { border-top: 1px solid var(--rowLine); }
-.settingsDialog .switchRow .switchText { gap: 1px; }
-.settingsDialog .switchRow .switchLabel { font-size: 15px; }
-.settingsDialog .switchRow .switchNote { font-size: 12px; line-height: 1.3; }
-.settingsDialog .switchTrack { width: 44px; height: 26px; }
-.settingsDialog .switchTrack::after { width: 20px; height: 20px; }
-.settingsDialog .switchRow input:checked + .switchTrack::after { transform: translateX(18px); }
-.setSections { display: flex; gap: 8px; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--line); }
+.settingsDialog .switchRow .switchText { gap: 2px; }
+.settingsDialog .switchRow .switchLabel { font-size: clamp(16px, 2.15vh, 18px); }
+.settingsDialog .switchRow .switchNote { font-size: clamp(12.5px, 1.65vh, 14px); line-height: 1.3; }
+.settingsDialog .switchTrack { width: 50px; height: 30px; }
+.settingsDialog .switchTrack::after { width: 24px; height: 24px; }
+.settingsDialog .switchRow input:checked + .switchTrack::after { transform: translateX(20px); }
+.setSections { display: flex; gap: 8px; padding-top: clamp(8px, 1.4vh, 12px); margin-top: 4px; border-top: 1px solid var(--line); }
 .setSectionBtn { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 58px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; line-height: 1.2; cursor: pointer; }
-.setSectionBtn .ico { width: 20px; height: 20px; color: var(--blueText); }
+.setSectionBtn .ico { width: clamp(20px, 2.9vh, 24px); height: clamp(20px, 2.9vh, 24px); color: var(--blueText); }
 .setSections { flex-wrap: nowrap; gap: 6px; }
-.setSectionBtn { flex: 1 1 0; min-height: 50px; font-size: 11.5px; padding: 5px 1px; gap: 3px; overflow-wrap: normal; word-break: normal; letter-spacing: -0.1px; }
+.setSectionBtn { flex: 1 1 0; min-height: clamp(52px, 8vh, 68px); font-size: clamp(11.5px, 1.6vh, 13.5px); padding: 5px 1px; gap: 4px; overflow-wrap: normal; word-break: normal; letter-spacing: -0.1px; border-radius: 16px; }
 .setSections { gap: 4px; }
 @media (max-width: 350px) { .setSectionBtn { font-size: 9.5px; letter-spacing: -0.3px; } }
 .setFileMsg { font-size: 13px; text-align: center; margin-top: 6px; }
@@ -853,7 +853,8 @@ html[dir=rtl] #editAmount { text-align: end; }
 #setBackup .backupMenu { display: grid; gap: 8px; padding-top: 4px; }
 #setBackup .backupMenu .fileBtn { width: 100%; }
 #setBackup .fileMsg:empty { display: none; }
-.settingsDialog .dialogButtons { margin-top: 10px; }
+.settingsDialog .dialogButtons { margin-top: clamp(8px, 1.4vh, 14px); }
+.settingsDialog .dialogButtons .cancelBtn { min-height: clamp(44px, 6vh, 52px); font-size: clamp(15px, 2vh, 17px); padding: 0 22px; }
 /* שיתוף */
 .shareBox { display: flex; flex-direction: column; gap: 8px; padding: 12px 0 4px; border-top: 1px solid var(--line); margin-top: 4px; }
 .sharePhone { height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font-size: 16px; font-family: var(--num); }
@@ -1254,7 +1255,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 51;
+const APP_VERSION = 52;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -2769,12 +2770,14 @@ function personalShown() { return LS.getItem('money_show_personal') !== '0'; }
 function setPersonalShown(on) {
   LS.setItem('money_show_personal', on ? '1' : '0');
   if (!on) LS.setItem('money_personal_only', '0'); // business only and personal only can't both be on
+  if (!on) settingsGoFront = false;
   applyBusinessSettings();
 }
 // אישי בלבד (off unless turned on): the first page shows only the two mics and the אישי button,
 // and everything said on them goes to אישי. Turning it on turns אישי back on (no business-only mode).
 function personalOnly() { return LS.getItem('money_personal_only') === '1'; }
 function setPersonalOnly(on) {
+  settingsGoFront = !!on;
   LS.setItem('money_personal_only', on ? '1' : '0');
   if (on) LS.setItem('money_show_personal', '1');
   applyBusinessSettings();
@@ -2799,6 +2802,7 @@ function vatOf(income) { return income * VAT_RATE / (1 + VAT_RATE); }
 // then "פריטים וקטגוריות" of that page and "גיבוי" are shown too. From the first page: only the switches.
 let settingsScope = null;
 function openSettings(scope) {
+  settingsGoFront = false;
   settingsScope = scope === 'personal' || scope === 'business' ? scope : null;
   document.querySelectorAll('.setSectionBtn.scopeOnly').forEach(b => { b.style.display = settingsScope ? '' : 'none'; });
   settingsSection(null);
@@ -2823,7 +2827,21 @@ function settingsSection(which) {
   if (which === 'share') prepareShareLink();
   if (which === 'repeat') drawRepeats();
 }
-function closeSettings() { document.getElementById('settingsOverlay').classList.remove('show'); }
+// "אישי בלבד" turned on while Settings was open: closing Settings goes straight to the first page.
+let settingsGoFront = false;
+function closeSettings() {
+  document.getElementById('settingsOverlay').classList.remove('show');
+  if (settingsGoFront) { settingsGoFront = false; goFrontPage(); }
+}
+function goFrontPage() {
+  resetPageState();
+  if (currentId) closeApp();
+  ['homeRow', 'middleArea', 'fileBar', 'versionCards', 'app', 'personalPage'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+  document.getElementById('toFront').style.display = 'none';
+  showStartPage(true);
+  document.getElementById('startMsg').textContent = hint('startHint');
+  window.scrollTo(0, 0);
+}
 // The gear shows only on the first page (the back button uses that corner on the other pages).
 function showStartPage(on) {
   document.getElementById('startPage').style.display = on ? 'flex' : 'none';

@@ -594,20 +594,35 @@ html[dir=ltr] .jobBody .total { text-align: start; }
 #personalCards .card.outCard { grid-column: 2; grid-row: 1; }
 #personalCards .card.leftCard { grid-column: 1 / -1; grid-row: 2; }
 /* One open: it takes the full width under the small one, with its table inside; "נשאר" goes under it */
-#personalCards .card.clickCard.open { grid-column: 1 / -1; grid-row: 2; padding: 0; }
 #personalCards.hasOpen .card.leftCard { grid-row: 3; }
 #personalCards .cardHead { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 0; border: none; background: none; font: inherit; color: inherit; text-align: start; cursor: default; }
 #personalCards button.cardHead { cursor: pointer; }
-#personalCards .card.clickCard.open .cardHead { padding: 12px 12px 4px; }
-#personalCards .card.clickCard.open #personalSection { padding: 0 8px 8px; }
-#personalCards .card.clickCard.open #personalList { border: none; background: var(--surface); }
-/* אישי: the "נכנס" and "יוצא" cards open their part of the page */
 #personalCards .card.clickCard { font: inherit; color: inherit; border-width: 2px; }
-#personalCards .card.clickCard:hover { background: var(--surface2); }
+#personalCards .card.clickCard:not(.open):hover { background: var(--surface2); }
 #personalCards .card.clickCard h3::after { content: ' \25BE'; }
 #personalCards .card.clickCard.open h3::after { content: ' \25B4'; }
-#personalCards .card.inCard.open { border-color: var(--green); background: var(--greenBg); }
-#personalCards .card.outCard.open { border-color: var(--red); background: var(--redBg); }
+/* The open "L": the top piece (its own corner) and the body (full width) share one color and one border.
+   The top piece reaches down over the gap and over the body's top border, so the two read as one shape. */
+#personalCards .card.lTop { position: relative; z-index: 2; margin-bottom: -12px; padding-bottom: 24px; border-bottom: none; border-end-start-radius: 0; border-end-end-radius: 0; align-self: stretch; }
+#personalCards .card.lBody { grid-column: 1 / -1; grid-row: 2; position: relative; z-index: 1; padding: 8px 8px 8px; border-style: solid; border-width: 2px; }
+#personalCards .card.inBody { border-start-start-radius: 0; }
+#personalCards .card.outBody { border-start-end-radius: 0; }
+#personalCards .card.inCard.open, #personalCards .card.inBody { border-color: var(--green); background: var(--greenBg); }
+#personalCards .card.outCard.open, #personalCards .card.outBody { border-color: var(--red); background: var(--redBg); }
+#personalCards .card.lBody #personalList { border: none; background: var(--surface); padding: 6px; }
+#personalCards .card.lBody { padding: 6px; }
+/* The rounded inner corner of the L (in the notch, where the top piece meets the body) */
+#personalCards .card.inCard.open, #personalCards .card.inBody { --lBg: var(--greenBg); --lLine: var(--green); }
+#personalCards .card.outCard.open, #personalCards .card.outBody { --lBg: var(--redBg); --lLine: var(--red); }
+#personalCards .card.lTop::after { content: ''; position: absolute; bottom: 0; width: 16px; height: 16px; pointer-events: none; }
+#personalCards .card.inCard.lTop::after { inset-inline-start: 100%; }
+#personalCards .card.outCard.lTop::after { inset-inline-end: 100%; }
+html[dir=rtl] #personalCards .card.inCard.lTop::after, html[dir=ltr] #personalCards .card.outCard.lTop::after { background: radial-gradient(circle at 0 0, transparent 14px, var(--lLine) 14px, var(--lLine) 16px, var(--lBg) 16px); }
+html[dir=ltr] #personalCards .card.inCard.lTop::after, html[dir=rtl] #personalCards .card.outCard.lTop::after { background: radial-gradient(circle at 100% 0, transparent 14px, var(--lLine) 14px, var(--lLine) 16px, var(--lBg) 16px); }
+/* More room for the description inside the open box */
+#personalPage .perLine { grid-template-columns: 74px minmax(0, 1fr) minmax(64px, auto) 32px 32px; gap: 6px; }
+#personalPage .perLine button.edit, #personalPage .perLine button.del { width: 32px; height: 32px; }
+#personalPage .perLine .perNote { overflow-wrap: break-word; }
 .perSectionTitle { font-size: 18px; font-weight: 700; text-align: start; margin: 6px 2px 10px; }
 .perTotal.perTotalOne { grid-template-columns: 1fr; }
 
@@ -1143,7 +1158,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 46;
+const APP_VERSION = 47;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -3415,9 +3430,17 @@ function renderPersonalPage() {
       card.classList.toggle('open', personalOpen === which);
       head.setAttribute('aria-expanded', personalOpen === which ? 'true' : 'false');
       head.onclick = () => togglePersonalSection(which);
-      if (personalOpen === which) card.appendChild(section);
     }
     cards.appendChild(card);
+    // Open: the card stays in its corner and a body under it takes the full width, joined into one "L"
+    // (the other small card sits in the L's notch). The table is inside the body.
+    if (c[3] && personalOpen === c[3]) {
+      card.classList.add('lTop');
+      const body = document.createElement('div');
+      body.className = 'card lBody ' + (c[3] === 'in' ? 'inBody' : 'outBody');
+      body.appendChild(section);
+      cards.appendChild(body);
+    }
   });
   section.style.display = personalOpen ? 'block' : 'none';
   if (document.getElementById('perCharts').classList.contains('show')) renderPersonalCharts();

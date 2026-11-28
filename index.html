@@ -1255,7 +1255,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 52;
+const APP_VERSION = 53;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -2983,6 +2983,11 @@ const SEED_ITEMS = {
   he: { cats: ['חומרים', 'חשמל', 'אוכל'], items: [['צבע', 'חומרים'], ['מברשת צבע', 'חומרים'], ['סיליקון', 'חומרים'], ['שפכטל', 'חומרים']] },
   en: { cats: ['Materials', 'Electricity', 'Food'], items: [['Paint', 'Materials'], ['Paint brush', 'Materials'], ['Silicone', 'Materials'], ['Filler', 'Materials']] }
 };
+// The built-in list for אישי: every new user starts with it (in the app's language); it can be changed like any other.
+const SEED_PERSONAL = {
+  he: { cats: ["חשבונות", "רכב", "דיור", "ילדים", "בילויים / זמן איכות", "בריאות", "ביגוד", "מזון", "תחבורה", "עישון"], items: [["חשמל", "חשבונות"], ["מים", "חשבונות"], ["גז", "חשבונות"], ["ארנונה", "חשבונות"], ["ועד בית", "חשבונות"], ["אינטרנט", "חשבונות"], ["טלפון", "חשבונות"], ["טלוויזיה", "חשבונות"], ["סטרימינג", "חשבונות"], ["דלק", "רכב"], ["ביטוח", "רכב"], ["טסט", "רכב"], ["מוסך", "רכב"], ["טיפול", "רכב"], ["צמיגים", "רכב"], ["חניה", "רכב"], ["כביש 6", "רכב"], ["רישיון רכב", "רכב"], ["שכירות", "דיור"], ["משכנתא", "דיור"], ["תיקונים", "דיור"], ["ריהוט", "דיור"], ["כלי בית", "דיור"], ["ניקיון", "דיור"], ["גן", "ילדים"], ["בית ספר", "ילדים"], ["צהרון", "ילדים"], ["חוגים", "ילדים"], ["בייביסיטר", "ילדים"], ["צעצועים", "ילדים"], ["חיתולים", "ילדים"], ["דמי כיס", "ילדים"], ["מסעדה", "בילויים / זמן איכות"], ["בית קפה", "בילויים / זמן איכות"], ["סרט", "בילויים / זמן איכות"], ["טיול", "בילויים / זמן איכות"], ["חופשה", "בילויים / זמן איכות"], ["אטרקציות", "בילויים / זמן איכות"], ["ימי הולדת", "בילויים / זמן איכות"], ["הופעה", "בילויים / זמן איכות"], ["פארק", "בילויים / זמן איכות"], ["בריכה", "בילויים / זמן איכות"], ["ספא", "בילויים / זמן איכות"], ["יציאה זוגית", "בילויים / זמן איכות"], ["מתנות", "בילויים / זמן איכות"], ["משחקים", "בילויים / זמן איכות"], ["קופת חולים", "בריאות"], ["תרופות", "בריאות"], ["רופא", "בריאות"], ["רופא שיניים", "בריאות"], ["משקפיים", "בריאות"], ["ביטוח בריאות", "בריאות"], ["טיפולים", "בריאות"], ["בגדים", "ביגוד"], ["נעליים", "ביגוד"], ["בגדי ילדים", "ביגוד"], ["בגדי שבת", "ביגוד"], ["סופר", "מזון"], ["מכולת", "מזון"], ["ירקות ופירות", "מזון"], ["בשר ועוף", "מזון"], ["דגים", "מזון"], ["לחם ומאפים", "מזון"], ["חלב ומוצריו", "מזון"], ["שתייה", "מזון"], ["חטיפים", "מזון"], ["אוכל לשבת", "מזון"], ["אוטובוס", "תחבורה"], ["רכבת", "תחבורה"], ["מונית", "תחבורה"], ["רב-קו", "תחבורה"], ["אופניים", "תחבורה"], ["קורקינט", "תחבורה"], ["סיגריות", "עישון"], ["טבק", "עישון"], ["נייר גלגול", "עישון"], ["פילטרים", "עישון"], ["סיגריה אלקטרונית", "עישון"], ["נרגילה", "עישון"], ["קנאביס", "עישון"], ["מציתים", "עישון"], ["באנגים", "עישון"]] },
+  en: { cats: ["Bills", "Car", "Housing", "Children", "Fun / quality time", "Health", "Clothing", "Food", "Transport", "Smoking"], items: [["Electricity", "Bills"], ["Water", "Bills"], ["Gas", "Bills"], ["Property tax", "Bills"], ["Building fee", "Bills"], ["Internet", "Bills"], ["Phone", "Bills"], ["TV", "Bills"], ["Streaming", "Bills"], ["Fuel", "Car"], ["Car insurance", "Car"], ["Car test", "Car"], ["Garage", "Car"], ["Car service", "Car"], ["Tyres", "Car"], ["Parking", "Car"], ["Highway 6", "Car"], ["Car licence", "Car"], ["Rent", "Housing"], ["Mortgage", "Housing"], ["Repairs", "Housing"], ["Furniture", "Housing"], ["Housewares", "Housing"], ["Cleaning", "Housing"], ["Kindergarten", "Children"], ["School", "Children"], ["After-school", "Children"], ["Classes", "Children"], ["Babysitter", "Children"], ["Toys", "Children"], ["Diapers", "Children"], ["Pocket money", "Children"], ["Restaurant", "Fun / quality time"], ["Café", "Fun / quality time"], ["Movie", "Fun / quality time"], ["Trip", "Fun / quality time"], ["Vacation", "Fun / quality time"], ["Attractions", "Fun / quality time"], ["Birthdays", "Fun / quality time"], ["Show", "Fun / quality time"], ["Park", "Fun / quality time"], ["Pool", "Fun / quality time"], ["Spa", "Fun / quality time"], ["Date night", "Fun / quality time"], ["Gifts", "Fun / quality time"], ["Games", "Fun / quality time"], ["Health fund", "Health"], ["Medicine", "Health"], ["Doctor", "Health"], ["Dentist", "Health"], ["Glasses", "Health"], ["Health insurance", "Health"], ["Treatments", "Health"], ["Clothes", "Clothing"], ["Shoes", "Clothing"], ["Kids clothes", "Clothing"], ["Shabbat clothes", "Clothing"], ["Supermarket", "Food"], ["Grocery", "Food"], ["Fruit and vegetables", "Food"], ["Meat and chicken", "Food"], ["Fish", "Food"], ["Bread and pastries", "Food"], ["Dairy", "Food"], ["Drinks", "Food"], ["Snacks", "Food"], ["Shabbat food", "Food"], ["Bus", "Transport"], ["Train", "Transport"], ["Taxi", "Transport"], ["Rav-Kav", "Transport"], ["Bicycle", "Transport"], ["Scooter", "Transport"], ["Cigarettes", "Smoking"], ["Tobacco", "Smoking"], ["Rolling paper", "Smoking"], ["Filters", "Smoking"], ["E-cigarette", "Smoking"], ["Hookah", "Smoking"], ["Cannabis", "Smoking"], ["Lighters", "Smoking"], ["Bongs", "Smoking"]] }
+};
 function getItems(scope) {
   try { const l = JSON.parse(LS.getItem(ITEM_KEYS[scopeOf(scope)][0]) || '[]'); return Array.isArray(l) ? l.filter(x => x && typeof x.name === 'string' && x.name) : []; } catch (e) { return []; }
 }
@@ -3044,6 +3049,25 @@ function seedItems() {
   saveCats(s.cats.slice(), 'business');
   saveItems(s.items.map(x => ({ name: x[0], cat: x[1] })), 'business');
 }
+// Once (saved as money_seed_personal): the built-in אישי categories and items are added, skipping names that are
+// already there. Later changes and deletions stay as the user made them.
+function seedPersonalItems() {
+  if (LS.getItem('money_seed_personal') === '1') return;
+  const s = SEED_PERSONAL[lang] || SEED_PERSONAL.he;
+  const cats = getCats('personal');
+  const have = c => cats.some(x => normKey(x) === normKey(c));
+  s.cats.forEach(c => { if (!have(c)) cats.push(c); });
+  saveCats(cats, 'personal');
+  const items = getItems('personal');
+  const all = items.concat(getItems('business'));
+  s.items.forEach(([name, cat]) => {
+    if (all.some(x => normKey(x.name) === normKey(name))) return; // that name is already in one of the lists
+    const realCat = cats.find(x => normKey(x) === normKey(cat)) || cat;
+    items.push({ name: name, cat: realCat });
+  });
+  saveItems(items, 'personal');
+  LS.setItem('money_seed_personal', '1');
+}
 // Once: until now there was one shared list. It becomes the business list, except categories that were only
 // used for personal spending, and the empty household categories (חשמל, אוכל), which move to אישי.
 function splitItemSections() {
@@ -3101,6 +3125,21 @@ function sentenceWords(sentence) {
   // A number stuck to a word ("קיבלתי200", "200שקל") is split off first.
   return String(sentence || '').toLowerCase().replace(/([^\d\s.,])(\d)/g, '$1 $2').replace(/(\d)([^\d\s.,%])/g, '$1 $2').replace(/[.,!?;:()\-،؟]/g, ' ').split(/\s+/).filter(Boolean);
 }
+// One word without its plural / feminine ending, to match "מתנה" with "מתנות", "צעצוע" with "צעצועים".
+function singular(w) { return String(w || '').replace(/(ות|ים)$/, '').replace(/[הת]$/, ''); }
+// Item names with a number in them ("כביש 6"): in what was said, that number is marked so it is not read as
+// the amount ("40 שקל כביש 6" -> 40, כביש 6). The mark is a circled digit, which is never counted as a number.
+function digitMark(d) { return String.fromCharCode(d === '0' ? 0x24EA : 0x2460 + Number(d) - 1); }
+function markItemDigits(sentence) {
+  let s = String(sentence || '');
+  getItems('personal').concat(getItems('business')).forEach(it => {
+    if (!/\d/.test(it.name)) return;
+    const parts = it.name.split(/[\s\-־]+/).filter(Boolean).map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp('(^|[\\s,.!?:;])([ולבהש]{0,2}' + parts.join('[\\s\\-־]*') + ')(?=$|[\\s,.!?:;])', 'g');
+    s = s.replace(re, (m, pre, body) => pre + body.replace(/\d/g, digitMark));
+  });
+  return s;
+}
 // Finds the item from the list that sounds closest to words in what was said.
 // Returns { name, used: [the word positions it took] }, or null when nothing is close enough.
 function findItem(sentence, scope) {
@@ -3108,7 +3147,8 @@ function findItem(sentence, scope) {
   const words = sentenceWords(sentence);
   let best = null;
   getItems(scope === 'personal' ? 'personal' : 'business').forEach(it => {
-    const parts = it.name.split(/\s+/).filter(Boolean).map(normWord);
+    // (a dash counts as a space: "רב-קו" = "רב קו"; a number in the name matches its marked form, see markItemDigits)
+    const parts = it.name.split(/[\s\-־]+/).filter(Boolean).map(w => normWord(w).replace(/\d/g, digitMark));
     const k = parts.length;
     const target = parts.join('');
     if (!k || !target) return;
@@ -3126,6 +3166,7 @@ function findItem(sentence, scope) {
       tries.forEach(tr => {
         let s = 0;
         if (tr === target) s = 1;
+        else if (k === 1 && singular(tr) === singular(target) && singular(target).length >= 3) s = 0.9; // מתנה = מתנות
         else if (Math.max(tr.length, target.length) >= 4) s = 1 - editDistance(tr, target) / Math.max(tr.length, target.length);
         const sk = soundKey(target);
         if (s < 0.85 && target.length >= 3 && sk.length >= 2 && soundKey(tr) === sk) s = 0.85;
@@ -5950,11 +5991,12 @@ function incomeDesc(text) {
 }
 function handlePersonalOnly(sentence, kind, msg) {
   const t = T();
+  sentence = markItemDigits(sentence);
   const first = findAmount(sentence);
   if (first === null) { msg.textContent = t.heardWord + ' "' + sentence + '"'; return; }
   kind = sentenceAction(sentence) || kind;
   // An income word (משכורת, בונוס, מתנה...) makes it income, even from the spending mic.
-  if (incomeWordIn(sentence)) kind = 'income';
+  if (incomeWordIn(sentence) && sentenceAction(sentence) !== 'job') kind = 'income';
   const spend = kind !== 'income';
   const segs = splitItems(sentence) || [{ text: sentence, amount: first }];
   const added = [];
@@ -5984,7 +6026,7 @@ function handlePersonalOnly(sentence, kind, msg) {
 function handleHomeText(sentence, kind, msgEl) {
   kind = kind || 'job';
   const msg = msgEl || document.getElementById('homeMicMsg');
-  sentence = (sentence || '').trim();
+  sentence = markItemDigits((sentence || '').trim());
   if (personalOnly()) { handlePersonalOnly(sentence, kind, msg); return; }
   // 1. A card's name (with or without ל / מ / ב / ש) chooses the card and is taken out; 2-3. the rest is read.
   // ("אישי" / "לעסק" in the sentence still send it there.)
@@ -5999,10 +6041,10 @@ function handleHomeText(sentence, kind, msgEl) {
   // "שילמתי" / "קניתי" means spending; otherwise the mic that was pressed decides.
   kind = sentenceAction(sentence) || kind;
   // An income word (משכורת, בונוס, מתנה...) anywhere in the sentence makes it income, even from the spending mic.
-  if (incomeWordIn(sentence)) kind = 'income';
+  if (incomeWordIn(sentence) && sentenceAction(sentence) !== 'job') kind = 'income';
   // A personal income word (משכורת, בונוס, קצבה...; not just "קיבלתי"/"הכנסה", which can be a customer's money)
   // and no card named: straight to אישי as income.
-  if (personalShown() && GENERIC_INCOME.indexOf(incomeWordIn(sentence)) < 0 && incomeWordIn(sentence)) { handlePersonalOnly(sentence, 'income', msg); return; }
+  if (personalShown() && kind === 'income' && GENERIC_INCOME.indexOf(incomeWordIn(sentence)) < 0 && incomeWordIn(sentence)) { handlePersonalOnly(sentence, 'income', msg); return; }
   // Several amounts with "שקל": each is its own line.
   const many = splitItems(sentence);
   if (many) { handleManyItems(sentence, kind, msg, many); return; }
@@ -6025,7 +6067,7 @@ function handleHomeText(sentence, kind, msgEl) {
   }
   // An amount followed by "אישי" goes to the personal record instead of a card.
   if (wantsPersonal(sentence)) {
-    if (incomeWordIn(sentence)) { kind = 'income'; item = ''; } // משכורת, בונוס...: income
+    if (incomeWordIn(sentence) && sentenceAction(sentence) !== 'job') { kind = 'income'; item = ''; } // משכורת, בונוס...: income
     item = kind === 'income' ? '' : (itemP ? itemP.name : item);
     const desc = kind === 'income' ? incomeDesc(sentence) : spendNote(sentence, item, null);
     addPersonalEntry(kind, amount, desc, item, item ? '' : ((catP || catB || {}).name || ''));
@@ -6099,6 +6141,7 @@ async function boot() {
   businessSpend = loadBusiness();
   seedItems();
   splitItemSections();
+  seedPersonalItems();
   dropDeletedCats(); // (categories deleted before this was fixed)
   runRepeats(); // repeating entries: the months that came due since the last time
   loading.style.display = 'none';

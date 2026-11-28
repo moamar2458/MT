@@ -1048,7 +1048,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 41;
+const APP_VERSION = 42;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -4950,7 +4950,8 @@ document.getElementById('toFront').onclick = () => {
   resetPageState();
   if (currentId) { closeApp(); return; }
   // From אישי: close it and go to ניהול כספים (not the first page).
-  if (document.getElementById('personalPage').style.display === 'block') {
+  // In אישי בלבד, ניהול כספים is hidden, so it goes to the first page (below) instead.
+  if (document.getElementById('personalPage').style.display === 'block' && !personalOnly()) {
     document.getElementById('personalPage').style.display = 'none';
     showStartPage(false);
     closeApp();

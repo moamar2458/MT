@@ -295,9 +295,9 @@ input::placeholder { color: var(--muted); }
 h1 { font-weight: 800; font-size: 24px; letter-spacing: -0.3px; }
 
 /* Corner buttons */
-.langBtn, #toFront { height: 44px; min-width: 44px; padding: 0 14px !important; border-radius: 22px !important; border: 1px solid var(--line) !important; background: var(--surface) !important; color: var(--text) !important; font-family: var(--num); font-size: 15px !important; display: flex; align-items: center; justify-content: center; }
+.langBtn, #toFront { height: 44px; min-width: 50px; padding: 0 14px !important; border-radius: 22px !important; border: 1px solid var(--line) !important; background: var(--surface) !important; color: var(--text) !important; font-family: var(--num); font-size: 15px !important; display: flex; align-items: center; justify-content: center; }
 /* Back button (top right on every page): red, a bit wider, with the back symbol */
-#toFront { min-width: 64px; padding: 0 18px !important; font-size: 24px !important; font-weight: 700; line-height: 1; background: var(--red) !important; border-color: var(--red) !important; color: #1A0B0A !important; box-shadow: 0 4px 14px rgba(255,107,91,0.25); }
+#toFront { min-width: 80px; padding: 0 22px !important; font-size: 24px !important; font-weight: 700; line-height: 1; background: var(--red) !important; border-color: var(--red) !important; color: #1A0B0A !important; box-shadow: 0 4px 14px rgba(255,107,91,0.25); }
 #toFront:hover { background: #FF8072 !important; }
 #toFront .backArrow { width: 26px; height: 26px; display: block; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 /* Room at the top of the cards page so the back and language buttons don't cover it */
@@ -430,7 +430,7 @@ button.edit:hover { background: var(--hover); color: var(--text); }
 .finishBtn { width: 100%; height: 100%; min-height: 56px; border-radius: 18px; background: var(--violet); color: #160F2E; font-size: 17px; }
 
 /* Personal page */
-#personalPage { padding-top: 56px; }
+#personalPage { padding-top: 0; }
 #personalPage h1 { color: var(--blueText); }
 #personalCards .card { background: var(--blueBg); border: 1px solid var(--blueLine); }
 #personalList { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 8px; }
@@ -510,11 +510,11 @@ button.edit:hover { background: var(--hover); color: var(--text); }
 .clearHistoryBtn:hover { background: var(--redBg); color: var(--red); border-color: var(--red); }
 #businessBox.closed { padding: 6px 10px; }
 body.businessOpen #home, body.businessOpen .homeMicRow { display: none !important; }
-/* "+ כרטיס חדש": half size, in the top line between the back button and the language button */
-#homeMicBtn.homeMic { position: fixed; top: 8px; left: 62px; right: 132px; margin: 0 auto; transform: none; z-index: 10; width: min(160px, calc(100vw - 194px)); height: 44px; padding: 0 10px; font-size: 15px; border-radius: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* "+ כרטיס חדש": half size, in the top line between the settings button and the back button */
+#homeMicBtn.homeMic { position: fixed; top: 8px; left: 118px; right: 98px; margin: 0 auto; transform: none; z-index: 10; width: min(160px, calc(100vw - 226px)); height: 44px; padding: 0 10px; font-size: 15px; border-radius: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #homeMicBtn.homeMic:active { transform: scale(0.97); }
-/* The gear between "+ כרטיס חדש" and the back button */
-.cardsGear { position: fixed; top: 8px; right: 80px; z-index: 10; width: 44px; height: 44px; padding: 0; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+/* The gear on the left, next to the language button */
+.cardsGear { position: fixed; top: 8px; left: 66px; right: auto; z-index: 10; width: 44px; height: 44px; padding: 0; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .cardsGear:hover { background: var(--surface2); }
 .settingsTools { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 0 4px; border-top: 1px solid var(--line); margin-top: 4px; }
 .settingsTools .fileBtn { width: 100%; }
@@ -800,7 +800,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 /* אישי: the mic next to the title */
 .perHead { display: flex; justify-content: center; margin-bottom: 14px; }
 /* אישי page: two mics side by side (green income, red spending), smaller than the first page's */
-.perPageTitle { margin: 0 0 10px; text-align: center; color: var(--blueText); }
+.perPageTitle { height: 44px; line-height: 44px; margin: 0 0 10px; padding: 0 104px; font-size: 26px; text-align: center; color: var(--blueText); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .perMics { display: flex; justify-content: center; gap: 14px; margin: 0 auto 12px; direction: ltr; }
 .perMicBtn { flex: 0 1 150px; height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 22px; font: inherit; cursor: pointer; }
 .perMicBtn .micIcon { width: 46px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; }
@@ -829,7 +829,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 .tplTotal { font-family: var(--num); font-weight: 700; color: var(--redText); text-align: center; min-height: 20px; }
 
 /* Settings: the gear at the top right of the first page, and its window */
-.settingsBtn { position: fixed; top: 8px; right: 8px; z-index: 10; width: 44px; height: 44px; padding: 0; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 22px; display: none; align-items: center; justify-content: center; cursor: pointer; }
+.settingsBtn { position: fixed; top: 8px; left: 66px; right: auto; z-index: 10; width: 44px; height: 44px; padding: 0; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 22px; display: none; align-items: center; justify-content: center; cursor: pointer; }
 .settingsBtn.show { display: flex; }
 .settingsBtn:hover { background: var(--surface2); }
 #settingsOverlay { display: none; position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(4px); z-index: 55; align-items: center; justify-content: center; }
@@ -1291,7 +1291,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 55;
+const APP_VERSION = 56;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -3617,7 +3617,7 @@ function openItems(scope) {
   document.getElementById('itemMsg').textContent = hint('sayItemHint');
   drawItems();
   document.getElementById('itemsOverlay').classList.add('show');
-  document.getElementById('itemInput').focus();
+  // (no focus here: the keyboard opens only when the typing box is tapped)
 }
 function closeItems() {
   document.getElementById('itemsOverlay').classList.remove('show');

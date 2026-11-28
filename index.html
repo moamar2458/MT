@@ -773,17 +773,21 @@ html[dir=rtl] #editAmount { text-align: end; }
 .settingsDialog { width: min(360px, 92vw); overflow-y: auto; }
 /* שיתוף */
 .shareBox { display: flex; flex-direction: column; gap: 8px; padding: 12px 0 4px; border-top: 1px solid var(--line); margin-top: 4px; }
-.shareRow { display: flex; gap: 8px; align-items: center; }
-.shareRow input { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font-size: 16px; }
-.shareRow input[readonly] { opacity: 0.8; }
-.shareBtn { flex: 0 0 auto; }
-.shareState { font-size: 13px; color: var(--muted); }
-.shareState.on { color: var(--greenText, #2fbf71); }
-.shareState:empty, .shareMsg:empty { display: none; }
-#shareChoiceOverlay { display: none; position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(4px); z-index: 70; align-items: center; justify-content: center; }
-#shareChoiceOverlay.show { display: flex; }
-.shareChoiceText { color: var(--soft); }
-.shareChoiceBtn { min-height: 52px; padding: 10px 14px; white-space: normal; line-height: 1.35; border-radius: 14px; border: 1px solid var(--blueLine); background: var(--blueBg); color: var(--blueText); font-size: 15px; font-weight: 600; cursor: pointer; }
+.sharePhone { height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font-size: 16px; font-family: var(--num); }
+.sharePhone::placeholder { font-family: inherit; }
+.shareNumbers { display: flex; flex-wrap: wrap; gap: 6px; }
+.shareNumbers:empty { display: none; }
+.shareChip { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; background: var(--surface2); overflow: hidden; }
+.shareChip button { border: none; background: none; color: var(--soft); font: inherit; font-family: var(--num); font-size: 14px; padding: 6px 10px; cursor: pointer; direction: ltr; }
+.shareChip .shareChipX { padding: 6px 8px 6px 2px; color: var(--muted); font-size: 12px; }
+.shareWaBtn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border: none; border-radius: 14px; background: #25D366; color: #06301A; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.shareWaBtn .ico { width: 20px; height: 20px; }
+.shareMsg:empty { display: none; }
+#importOverlay { display: none; position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(4px); z-index: 70; align-items: center; justify-content: center; }
+#importOverlay.show { display: flex; }
+.importWhat { color: var(--muted); font-size: 14px; }
+.importAsk { color: var(--text); font-size: 16px; font-weight: 600; }
+.importBtn { min-height: 52px; padding: 10px 14px; white-space: normal; line-height: 1.35; border-radius: 14px; border: 1px solid var(--blueLine); background: var(--blueBg); color: var(--blueText); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .switchRow { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; cursor: pointer; text-align: start; }
 .switchRow .switchText, .shareBox .switchText { display: flex; flex-direction: column; gap: 3px; }
 .switchRow .switchLabel, .shareBox .switchLabel { font-size: 16px; font-weight: 500; color: var(--text); }
@@ -855,15 +859,13 @@ html[dir=rtl] #editAmount { text-align: end; }
       <input type="checkbox" id="personalOnlySwitch" role="switch" onchange="setPersonalOnly(this.checked)">
       <span class="switchTrack" aria-hidden="true"></span>
     </label>
-    <!-- שיתוף: the same data on several phones, with a family code -->
+    <!-- שיתוף: send all the data in a WhatsApp message (a link with the data inside) -->
     <div class="shareBox">
       <span class="switchText"><span class="switchLabel" data-t="shareTitle"></span><span class="switchNote" data-t="shareNote"></span></span>
-      <div class="shareRow">
-        <input type="text" id="shareCode" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" dir="auto" onkeydown="if (event.key === 'Enter') famConnect()">
-        <button class="fileBtn shareBtn" id="shareConnectBtn" type="button" onclick="famConnect()" data-t="shareConnect"></button>
-        <button class="fileBtn load shareBtn" id="shareDisconnectBtn" type="button" onclick="famDisconnect()" data-t="shareDisconnect"></button>
-      </div>
-      <div class="shareState" id="shareState"></div>
+      <input type="tel" id="sharePhone" class="sharePhone" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" onkeydown="if (event.key === 'Enter') sendByWhatsApp()">
+      <div class="shareNumbers" id="shareNumbers"></div>
+      <button class="shareWaBtn" id="shareWaBtn" type="button" onclick="sendByWhatsApp()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 7.8 19.6z"/></svg><span data-t="shareWaBtn"></span></button>
+      <button class="fileBtn" id="shareFileBtn" type="button" style="display:none" onclick="shareFileAgain()" data-t="shareFileBtn"></button>
       <div class="fileMsg shareMsg" id="shareMsg"></div>
     </div>
     <!-- Shown when Settings is opened from ניהול כספים -->
@@ -883,14 +885,15 @@ html[dir=rtl] #editAmount { text-align: end; }
   </div>
 </div>
 
-<!-- שיתוף, first connection: upload this phone's data or load the code's data -->
-<div id="shareChoiceOverlay">
+<!-- Data received (a WhatsApp link or a file): replace or add? -->
+<div id="importOverlay">
   <div class="nameDialog">
-    <h3 id="shareChoiceTitle"></h3>
-    <div class="shareChoiceText" id="shareChoiceText"></div>
-    <button class="shareChoiceBtn" id="shareChoiceUpload" type="button"></button>
-    <button class="shareChoiceBtn" id="shareChoiceLoad" type="button"></button>
-    <div class="dialogButtons"><button class="cancelBtn" id="shareChoiceCancel" type="button"></button></div>
+    <h3 id="importTitle"></h3>
+    <div class="importWhat" id="importWhat"></div>
+    <div class="importAsk" id="importAsk"></div>
+    <button class="importBtn" id="importReplace" type="button"></button>
+    <button class="importBtn" id="importAdd" type="button"></button>
+    <div class="dialogButtons"><button class="cancelBtn" id="importCancel" type="button"></button></div>
   </div>
 </div>
 
@@ -1140,7 +1143,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 45;
+const APP_VERSION = 46;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -1213,9 +1216,11 @@ function showSyncError(text) {
 }
 // Writes only what changed: each box that changed, boxes that were deleted, then the names and settings.
 async function syncNow() {
-  if (famWanted()) { famSaveLocalCopy(); famSync(); return; } // שיתוף: this phone's copy, and the changes to the code
   if (!cloud) {
-    try { Object.keys(LS_MEM).forEach(k => localStorage.setItem(k, LS_MEM[k])); } catch (e) { /* none */ }
+    try {
+      Object.keys(localStorage).forEach(k => { if (k.indexOf('money_') === 0 && !(k in LS_MEM)) localStorage.removeItem(k); }); // (removed ones too)
+      Object.keys(LS_MEM).forEach(k => localStorage.setItem(k, LS_MEM[k]));
+    } catch (e) { /* none */ }
     return;
   }
   if (syncing) { syncAgain = true; return; }
@@ -1245,352 +1250,258 @@ async function syncNow() {
   }
 }
 
-// ===== שיתוף (Share): the same data on several phones (iPhone and Android), through Firebase Firestore =====
-// Paste the web app's settings from the Firebase console here, like:
-// const FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." };
-// (These settings are not secret: the data is protected by the Firestore rules and the family code.)
-const FIREBASE_CONFIG = null;
-const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
-const FAM_CODE_KEY = 'mt_family_code';           // this phone's family code (kept only on this phone)
-const FAM_BASE_KEY = 'mt_family_base';           // what the code held the last time the server confirmed it
-const FAM_BACKUP_KEY = 'mt_backup_before_share'; // this phone's data from before "load the code's data"
-// Each phone keeps its own language, look and front-page mode; everything else is shared.
+// ===== שיתוף (Share) by WhatsApp: no sign-in, no server =====
+// All the data is packed (compressed) into the link itself, after the "#". Browsers never send the part after
+// "#" to any server, so the data only travels inside the WhatsApp message. You press send yourself.
+const APP_URL = 'https://moamar2458.github.io/MT/';
+const SHARE_NUMBERS_KEY = 'mt_share_numbers';   // phone numbers typed before (kept only on this phone)
+const IMPORT_BACKUP_KEY = 'mt_backup_before_import'; // this phone's data from before "replace"
+const SHARE_MAX_LINK = 30000; // a longer link does not fit well in a WhatsApp message: a backup file is shared instead
+// Each phone keeps its own language, look and front-page mode; they are not sent.
 const DEVICE_KEYS = ['money_lang', 'money_theme', 'money_hide_hints', 'money_personal_only'];
-// Lists that are shared one entry at a time (so two phones adding at the same time both keep theirs).
-const FAM_LISTS = { boxes: 'money_boxes', personal: 'money_personal', business: 'money_business' };
-const FAM_PARTS = ['meta', 'boxes', 'personal', 'business'];
-let fb = null;  // { fs, FieldValue } once Firebase is loaded and signed in
-let fam = null; // the connection: { code, fid, root, base, remote, confirmed, seen, unsub, ready }
 
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* full or blocked */ } }
-// JSON with the keys in a fixed order, so the same data always gives the same text.
+// JSON with the keys in a fixed order, so the same entry always gives the same text (to find doubles).
 function canon(v) {
   if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
   if (v && typeof v === 'object') return '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}';
   return JSON.stringify(v === undefined ? null : v);
 }
-function emptyParts() { return { meta: {}, boxes: {}, personal: {}, business: {} }; }
-function copyParts(p) { return JSON.parse(JSON.stringify(p)); }
-function famWanted() { return !cloud && !!FIREBASE_CONFIG && !!lsGet(FAM_CODE_KEY); }
-
-// The copy on this phone: works offline, and stays as a backup.
-function famSaveLocalCopy() {
-  try {
-    Object.keys(localStorage).forEach(k => { if (k.indexOf('money_') === 0 && !(k in LS_MEM)) localStorage.removeItem(k); });
-    Object.keys(LS_MEM).forEach(k => localStorage.setItem(k, LS_MEM[k]));
-  } catch (e) { /* none */ }
+function shareData() {
+  const d = {};
+  Object.keys(LS_MEM).forEach(k => { if (k.indexOf('money_') === 0 && DEVICE_KEYS.indexOf(k) < 0) d[k] = LS_MEM[k]; });
+  return d;
 }
-// Every card and entry needs its own id (older ones may have none, or two made in the same moment may share one).
-function ensureIds() {
-  const fix = (arr, prefix, save) => {
-    if (!Array.isArray(arr)) return;
-    const seen = new Set();
-    let changed = false;
-    arr.forEach(e => {
-      if (!e || typeof e !== 'object') return;
-      if (e.id === undefined || e.id === null || e.id === '' || seen.has(String(e.id))) { e.id = prefix + Date.now() + Math.random().toString(36).slice(2, 8); changed = true; }
-      seen.add(String(e.id));
-    });
-    if (changed) save();
-  };
-  fix(boxes, 'b', saveBoxes);
-  fix(personal, 'p', savePersonal);
-  fix(businessSpend, 'z', saveBusiness);
+function toB64url(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-// This phone's data, in the shared shape: settings one by one, and every card and entry by its id.
-function famLocal() {
-  const L = emptyParts();
-  L.order = { boxes: [], personal: [], business: [] };
-  Object.keys(FAM_LISTS).forEach(part => {
-    let list = [];
-    try { list = JSON.parse(LS_MEM[FAM_LISTS[part]] || '[]'); } catch (e) { list = []; }
-    if (!Array.isArray(list)) list = [];
-    list.forEach(x => { if (x && x.id !== undefined && x.id !== null) { const id = String(x.id); L[part][id] = canon(x); L.order[part].push(id); } });
-  });
-  const listKeys = Object.values(FAM_LISTS);
-  Object.keys(LS_MEM).forEach(k => { if (listKeys.indexOf(k) < 0 && DEVICE_KEYS.indexOf(k) < 0) L.meta[k] = LS_MEM[k]; });
-  L.meta.order = JSON.stringify(L.order.boxes);
-  return L;
-}
-// Three-way: what changed on this phone (since the code last had it) stays; everything else comes from the code.
-function merge3(l, b, r) {
-  const out = {};
-  new Set(Object.keys(l).concat(Object.keys(b), Object.keys(r))).forEach(k => {
-    const lv = k in l ? l[k] : null, bv = k in b ? b[k] : null, rv = k in r ? r[k] : null;
-    const v = lv !== bv ? lv : rv;
-    if (v !== null) out[k] = v;
-  });
+function fromB64url(text) {
+  const s = atob(text.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((text.length + 3) % 4));
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
   return out;
 }
-// Puts merged data into the app. The cards keep the shared order; new entries from the other phone go on top.
-function famBuild(M, L) {
-  const keep = {};
-  DEVICE_KEYS.forEach(k => { if (k in LS_MEM) keep[k] = LS_MEM[k]; });
-  Object.keys(LS_MEM).forEach(k => delete LS_MEM[k]);
-  Object.keys(M.meta).forEach(k => { if (k !== 'order') LS_MEM[k] = M.meta[k]; });
-  Object.assign(LS_MEM, keep);
-  let boxOrder = [];
-  try { boxOrder = JSON.parse(M.meta.order || '[]'); } catch (e) { boxOrder = []; }
-  if (!Array.isArray(boxOrder)) boxOrder = [];
-  const hints = { boxes: boxOrder.map(String).concat(L.order.boxes), personal: L.order.personal, business: L.order.business };
-  Object.keys(FAM_LISTS).forEach(part => {
-    const ids = Object.keys(M[part]);
-    const known = [];
-    hints[part].forEach(id => { if (id in M[part] && known.indexOf(id) < 0) known.push(id); });
-    const fresh = ids.filter(id => known.indexOf(id) < 0).sort().reverse();
-    const ordered = part === 'boxes' ? known.concat(fresh) : fresh.concat(known);
-    if (ordered.length || part !== 'boxes') LS_MEM[FAM_LISTS[part]] = '[' + ordered.map(id => M[part][id]).join(',') + ']';
+// "z" + compressed, or "j" + plain where the browser cannot compress.
+async function packData(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  if (!window.CompressionStream) return 'j' + toB64url(bytes);
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return 'z' + toB64url(new Uint8Array(await new Response(stream).arrayBuffer()));
+}
+async function unpackData(text) {
+  let bytes = fromB64url(text.slice(1));
+  if (text[0] === 'z') {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  } else if (text[0] !== 'j') throw new Error('bad');
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function appLink() { return /^https?:/.test(location.protocol) ? location.origin + location.pathname : APP_URL; }
+// A WhatsApp number: digits with the country code. Israeli 05x-xxxxxxx becomes 9725x...
+function waNumber(raw) {
+  let d = String(raw || '').trim().replace(/[^\d+]/g, '');
+  if (d.indexOf('+') === 0) d = d.slice(1);
+  else if (d.indexOf('00') === 0) d = d.slice(2);
+  else if (d.indexOf('0') === 0) d = '972' + d.slice(1);
+  d = d.replace(/\D/g, '');
+  return d.length >= 9 && d.length <= 15 ? d : '';
+}
+function shareNumbers() { try { const l = JSON.parse(lsGet(SHARE_NUMBERS_KEY) || '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string' && x) : []; } catch (e) { return []; } }
+function rememberShareNumber(raw) {
+  const clean = String(raw || '').trim();
+  const list = shareNumbers().filter(x => waNumber(x) !== waNumber(clean));
+  list.unshift(clean);
+  lsSet(SHARE_NUMBERS_KEY, JSON.stringify(list.slice(0, 8)));
+  drawShareNumbers();
+}
+function forgetShareNumber(raw) { lsSet(SHARE_NUMBERS_KEY, JSON.stringify(shareNumbers().filter(x => x !== raw))); drawShareNumbers(); }
+// The numbers typed before, as buttons under the box: a tap puts the number in the box.
+function drawShareNumbers() {
+  const t = T();
+  const box = document.getElementById('shareNumbers');
+  const input = document.getElementById('sharePhone');
+  if (!box || !input) return;
+  input.placeholder = t.sharePhonePlaceholder;
+  box.innerHTML = '';
+  shareNumbers().forEach(n => {
+    const chip = document.createElement('span');
+    chip.className = 'shareChip';
+    const pick = document.createElement('button');
+    pick.type = 'button';
+    pick.textContent = n;
+    pick.onclick = () => { input.value = n; document.getElementById('shareMsg').textContent = ''; };
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'shareChipX';
+    x.textContent = '✕';
+    x.title = t.removeBox;
+    x.setAttribute('aria-label', t.removeBox + ' ' + n);
+    x.onclick = () => forgetShareNumber(n);
+    chip.append(pick, x);
+    box.appendChild(chip);
   });
 }
-// After the data changed under the app: read it again and draw the page again.
-function famReloadApp() {
-  famSaveLocalCopy();
-  boxes = loadBoxes();
-  personal = loadPersonal();
-  businessSpend = loadBusiness();
-  if (currentId && !cur()) closeApp();
-  applyLang();
-  if (document.getElementById('personalPage').style.display === 'block') renderPersonalPage();
-}
-// Not now: a window, a row being edited, a field being typed in, or the mic is on. Tried again a moment later.
-function famBusy() {
-  if (activeRec || document.querySelector('.inlineEditing')) return true;
-  if (document.querySelector('[id$="Overlay"].show:not(#settingsOverlay)')) return true;
-  const a = document.activeElement;
-  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'shareCode' && a.type !== 'checkbox');
-}
-function famMerge() {
-  if (!fam || !fam.ready) return;
-  clearTimeout(fam.mergeTimer);
-  if (famBusy()) { fam.mergeTimer = setTimeout(famMerge, 1500); return; }
-  ensureIds();
-  const L = famLocal(), B = fam.base, R = fam.remote;
-  // Only the parts the code sent news about: the others may still be on their way back from this phone.
-  const M = {};
-  FAM_PARTS.forEach(p => {
-    if (!fam.dirty.has(p)) { M[p] = L[p]; return; }
-    M[p] = merge3(L[p], B[p], R[p]);
-    B[p] = copyParts(R[p]);
-  });
-  fam.dirty.clear();
-  if (FAM_PARTS.some(p => canon(M[p]) !== canon(L[p]))) { famBuild(M, L); famReloadApp(); }
-  famSync();
-}
-// Sends what changed on this phone. Offline, Firebase keeps it and sends it when the phone is back online;
-// if the app is closed before that, the copy on this phone still has it and it is sent next time.
-function famSync() {
-  if (!fam || !fam.ready || !fam.root) return;
-  ensureIds();
-  const L = famLocal(), B = fam.base;
-  const ops = [];
-  const metaUpd = {};
-  let metaChanged = false;
-  new Set(Object.keys(L.meta).concat(Object.keys(B.meta))).forEach(k => {
-    if (L.meta[k] === B.meta[k]) return;
-    metaUpd[k] = k in L.meta ? L.meta[k] : fb.FieldValue.delete();
-    metaChanged = true;
-  });
-  if (metaChanged) ops.push(b => b.set(fam.root, metaUpd, { merge: true }));
-  Object.keys(FAM_LISTS).forEach(part => {
-    new Set(Object.keys(L[part]).concat(Object.keys(B[part]))).forEach(id => {
-      if (L[part][id] === B[part][id]) return;
-      const ref = fam.root.collection(part).doc(id);
-      ops.push(id in L[part] ? (b => b.set(ref, { j: L[part][id] })) : (b => b.delete(ref)));
-    });
-  });
-  if (!ops.length) return;
-  const base = fam.base;
-  base.meta = Object.assign({}, L.meta);
-  Object.keys(FAM_LISTS).forEach(part => { base[part] = Object.assign({}, L[part]); });
-  for (let i = 0; i < ops.length; i += 400) {
-    const batch = fb.fs.batch();
-    ops.slice(i, i + 400).forEach(op => op(batch));
-    batch.commit().then(() => showSyncError(''), e => showSyncError(T().shareSyncError + (e && e.code ? e.code : e)));
-  }
-}
-function famOnSnap(part, snap) {
-  if (!fam) return;
-  if (part === 'meta') {
-    const d = snap.exists ? snap.data() : {};
-    const m = {};
-    Object.keys(d).forEach(k => { if (typeof d[k] === 'string') m[k] = d[k]; });
-    fam.remote.meta = m;
-  } else {
-    const m = {};
-    snap.forEach(doc => { const j = doc.data().j; if (typeof j === 'string') m[doc.id] = j; });
-    fam.remote[part] = m;
-  }
-  // What the server itself confirmed is kept on the phone, to know next time what changed here meanwhile.
-  if (!snap.metadata.hasPendingWrites && !snap.metadata.fromCache) {
-    fam.confirmed[part] = copyParts(fam.remote[part]);
-    lsSet(FAM_BASE_KEY, JSON.stringify({ fid: fam.fid, parts: fam.confirmed }));
-  }
-  fam.seen.add(part);
-  fam.dirty.add(part);
-  if (!fam.ready && fam.seen.size === FAM_PARTS.length) fam.ready = true;
-  famMerge();
-  famShowState();
-}
-function famListen() {
-  const onErr = e => { showSyncError(T().shareSyncError + (e && e.code ? e.code : e)); };
-  fam.unsub = [fam.root.onSnapshot(s => famOnSnap('meta', s), onErr)]
-    .concat(Object.keys(FAM_LISTS).map(part => fam.root.collection(part).onSnapshot(s => famOnSnap(part, s), onErr)));
-}
-function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = src;
-    s.onload = resolve;
-    s.onerror = () => { s.remove(); reject(new Error('offline')); };
-    document.head.appendChild(s);
-  });
-}
-// Loads Firebase and signs in without an account (anonymous). The sign-in is remembered, so it also works offline.
-async function famInit() {
-  if (fb) return fb;
-  if (!window.firebase) await loadScript(FIREBASE_SDK + 'firebase-app-compat.js');
-  if (!firebase.auth) await loadScript(FIREBASE_SDK + 'firebase-auth-compat.js');
-  if (!firebase.firestore) await loadScript(FIREBASE_SDK + 'firebase-firestore-compat.js');
-  const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
-  const auth = app.auth();
-  await new Promise(resolve => { const stop = auth.onAuthStateChanged(() => { stop(); resolve(); }); });
-  if (!auth.currentUser) await auth.signInAnonymously();
-  fb = { fs: app.firestore(), FieldValue: firebase.firestore.FieldValue };
-  return fb;
-}
-// The code is never saved in the database: only a long fingerprint of it (SHA-256), which is the data's address.
-async function famId(code) {
-  const bytes = new TextEncoder().encode('money-tracker-family:' + code.trim().toLowerCase());
-  const hash = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(hash)).map(x => x.toString(16).padStart(2, '0')).join('');
-}
-function famLoadBase(fid) {
-  try {
-    const saved = JSON.parse(lsGet(FAM_BASE_KEY) || 'null');
-    if (saved && saved.fid === fid && saved.parts) return Object.assign(emptyParts(), saved.parts);
-  } catch (e) { /* none */ }
-  return emptyParts();
-}
-// On start (and when the internet comes back): connect with the saved code.
-let famStarting = false;
-async function famStart() {
-  if (!famWanted() || fam || famStarting) { famShowState(); return; }
-  famStarting = true;
-  try {
-    await famInit();
-    const code = lsGet(FAM_CODE_KEY);
-    if (!code || fam) return;
-    const fid = await famId(code);
-    const saved = famLoadBase(fid);
-    fam = { code: code, fid: fid, root: fb.fs.collection('families').doc(fid), base: copyParts(saved), confirmed: copyParts(saved),
-      remote: emptyParts(), seen: new Set(), dirty: new Set(), unsub: [], ready: false, mergeTimer: null };
-    famListen();
-  } catch (e) {
-    // Offline (Firebase could not be loaded): the phone keeps working with its own copy; tried again when online.
-  } finally {
-    famStarting = false;
-    famShowState();
-  }
-}
-window.addEventListener('online', () => { if (famWanted() && !fam) famStart(); famShowState(); });
-window.addEventListener('offline', famShowState);
-
-// Settings → שיתוף → "חבר". The first time, if the code already has data: upload this phone's, or load the code's.
-async function famConnect() {
+let shareFile = null; // the backup file, when the data is too big for a link
+async function sendByWhatsApp() {
   const t = T();
   const msg = document.getElementById('shareMsg');
-  const code = document.getElementById('shareCode').value.trim();
-  if (cloud) { msg.textContent = t.shareNotHere; return; }
-  if (!FIREBASE_CONFIG) { msg.textContent = t.shareNoSetup; return; }
-  if (code.length < 6) { msg.textContent = t.shareCodeShort; return; }
-  msg.textContent = t.shareConnecting;
-  let r, hasData, fid;
-  try {
-    await famInit();
-    fid = await famId(code);
-    const root = fb.fs.collection('families').doc(fid);
-    const snaps = await withTimeout(Promise.all([root.get({ source: 'server' })].concat(Object.keys(FAM_LISTS).map(p => root.collection(p).get({ source: 'server' })))), 20000);
-    r = emptyParts();
-    const d = snaps[0].exists ? snaps[0].data() : {};
-    Object.keys(d).forEach(k => { if (typeof d[k] === 'string') r.meta[k] = d[k]; });
-    Object.keys(FAM_LISTS).forEach((p, i) => snaps[i + 1].forEach(doc => { const j = doc.data().j; if (typeof j === 'string') r[p][doc.id] = j; }));
-    hasData = snaps[0].exists || snaps.slice(1).some(s => !s.empty);
-  } catch (e) {
-    msg.textContent = (navigator.onLine === false || (e && e.message === 'offline')) ? t.shareOffline : t.shareFailed + (e && e.code ? e.code : (e && e.message) || e);
+  const raw = document.getElementById('sharePhone').value;
+  const num = waNumber(raw);
+  document.getElementById('shareFileBtn').style.display = 'none';
+  if (!num) { msg.textContent = t.shareBadNumber; document.getElementById('sharePhone').focus(); return; }
+  rememberShareNumber(raw);
+  msg.textContent = t.sharePreparing;
+  const payload = { app: 'money-tracker-share', v: 1, sent: new Date().toISOString(), data: shareData() };
+  let link = '';
+  try { link = appLink() + '#d=' + await packData(payload); } catch (e) { link = ''; }
+  if (link && link.length <= SHARE_MAX_LINK) {
+    const url = 'https://wa.me/' + num + '?text=' + encodeURIComponent(t.shareMsgText + '\n' + link);
+    msg.textContent = t.shareOpened;
+    const w = window.open(url, '_blank');
+    if (!w) location.href = url;
     return;
   }
-  let choice = 'upload';
-  if (hasData) {
-    choice = await askShareChoice();
-    if (!choice) { msg.textContent = ''; return; }
+  // Too big for a link: the phone's share menu, with a backup file (choose WhatsApp there).
+  const stamp = new Date().toISOString().slice(0, 10);
+  shareFile = new File([JSON.stringify(payload)], 'money-tracker-' + stamp + '.json', { type: 'application/json' });
+  msg.textContent = t.shareTooBig;
+  await shareFileAgain();
+}
+// (Also a button: some phones only open the share menu right after a tap.)
+async function shareFileAgain() {
+  const t = T();
+  const msg = document.getElementById('shareMsg');
+  if (!shareFile) return;
+  if (navigator.canShare && navigator.canShare({ files: [shareFile] })) {
+    try {
+      await navigator.share({ files: [shareFile], text: t.shareFileText });
+      msg.textContent = t.shareFileDone;
+      document.getElementById('shareFileBtn').style.display = 'none';
+    } catch (e) {
+      if (e && e.name === 'AbortError') { msg.textContent = t.saveCancelled; return; }
+      document.getElementById('shareFileBtn').style.display = ''; // needs a fresh tap
+    }
+    return;
   }
-  if (fam) famStop();
-  ensureIds();
-  if (choice === 'load') {
-    lsSet(FAM_BACKUP_KEY, JSON.stringify({ at: new Date().toISOString(), data: LS_MEM }));
-    const L = famLocal();
-    L.order = { boxes: [], personal: [], business: [] };
-    famBuild(r, L);
-    famReloadApp();
-  }
-  lsSet(FAM_CODE_KEY, code);
-  lsSet(FAM_BASE_KEY, JSON.stringify({ fid: fid, parts: r }));
-  fam = { code: code, fid: fid, root: fb.fs.collection('families').doc(fid), base: copyParts(r), confirmed: copyParts(r),
-    remote: copyParts(r), seen: new Set(FAM_PARTS), dirty: new Set(), unsub: [], ready: true, mergeTimer: null };
-  famSync(); // "upload": this phone's data replaces what the code had
-  famListen();
-  famShowState();
-  msg.textContent = choice === 'load' ? t.shareLoaded : t.shareUploaded;
+  // No share menu (a computer): save the file, to send in WhatsApp by hand.
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(shareFile);
+  a.download = shareFile.name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  msg.textContent = t.shareFileSaved;
 }
-function famStop() {
-  if (!fam) return;
-  fam.unsub.forEach(u => { try { u(); } catch (e) { /* none */ } });
-  clearTimeout(fam.mergeTimer);
-  fam = null;
+
+// ---- Receiving: the link (or the file) asks "replace or add?" ----
+async function importFromHash() {
+  const h = location.hash || '';
+  if (h.indexOf('#d=') !== 0) return;
+  let obj = null;
+  try { obj = await unpackData(h.slice(3)); } catch (e) { obj = null; }
+  await importShared(obj, shownMsgEl());
+  history.replaceState(null, '', location.pathname + location.search); // done: the data does not stay in the address
 }
-async function famDisconnect() {
-  if (!(await askConfirm(T().shareDisconnectSure))) return;
-  famStop();
-  lsSet(FAM_CODE_KEY, null);
-  lsSet(FAM_BASE_KEY, null);
-  famSaveLocalCopy();
-  famShowState();
-  document.getElementById('shareMsg').textContent = T().shareDisconnected;
+// The message line of the page on the screen.
+function shownMsgEl() {
+  if (document.getElementById('personalPage').style.display === 'block') return document.getElementById('perMsg');
+  if (document.getElementById('startPage').style.display === 'flex') return document.getElementById('startMsg');
+  return document.getElementById('homeMicMsg');
 }
-// The question on the first connection, with two clear buttons (and cancel).
-function askShareChoice() {
+window.addEventListener('hashchange', () => { if (booted) importFromHash(); }); // the link opened in a tab where the app was already open
+async function importShared(obj, msgEl) {
+  const t = T();
+  if (!obj || obj.app !== 'money-tracker-share' || !obj.data || typeof obj.data !== 'object') { msgEl.textContent = t.importBad; return; }
+  const d = obj.data;
+  const count = k => { try { const l = JSON.parse(d[k] || '[]'); return Array.isArray(l) ? l.length : 0; } catch (e) { return 0; } };
+  const choice = await askImportChoice(t.importWhat(count('money_boxes'), count('money_personal') + count('money_business')));
+  if (!choice) { msgEl.textContent = ''; return; }
+  if (choice === 'replace') { replaceAllData(d); msgEl.textContent = t.importReplaced; }
+  else msgEl.textContent = t.importAdded(addSharedData(d));
+}
+function askImportChoice(what) {
   return new Promise(resolve => {
     const t = T();
-    const ov = document.getElementById('shareChoiceOverlay');
-    document.getElementById('shareChoiceTitle').textContent = t.shareChoiceTitle;
-    document.getElementById('shareChoiceText').textContent = t.shareChoiceText;
-    const up = document.getElementById('shareChoiceUpload'), load = document.getElementById('shareChoiceLoad'), cancel = document.getElementById('shareChoiceCancel');
-    up.textContent = t.shareUpload;
-    load.textContent = t.shareLoad;
+    const ov = document.getElementById('importOverlay');
+    document.getElementById('importTitle').textContent = t.importTitle;
+    document.getElementById('importWhat').textContent = what;
+    document.getElementById('importAsk').textContent = t.importAsk;
+    const rep = document.getElementById('importReplace'), add = document.getElementById('importAdd'), cancel = document.getElementById('importCancel');
+    rep.textContent = t.importReplaceBtn;
+    add.textContent = t.importAddBtn;
     cancel.textContent = t.cancelBtn;
-    const done = v => { ov.classList.remove('show'); up.onclick = load.onclick = cancel.onclick = ov.onclick = null; resolve(v); };
-    up.onclick = () => done('upload');
-    load.onclick = () => done('load');
+    const done = v => { ov.classList.remove('show'); rep.onclick = add.onclick = cancel.onclick = ov.onclick = null; resolve(v); };
+    rep.onclick = () => done('replace');
+    add.onclick = () => done('add');
     cancel.onclick = () => done(null);
     ov.onclick = ev => { if (ev.target === ov) done(null); };
     ov.classList.add('show');
+    add.focus();
   });
 }
-// The שיתוף part of Settings: the code box with "חבר", or the connected code with "נתק".
-function famShowState() {
-  const t = T();
-  const input = document.getElementById('shareCode');
-  if (!input) return;
-  const code = cloud ? null : lsGet(FAM_CODE_KEY);
-  input.placeholder = t.sharePlaceholder;
-  input.readOnly = !!code;
-  if (code) input.value = code;
-  document.getElementById('shareConnectBtn').style.display = code ? 'none' : '';
-  document.getElementById('shareDisconnectBtn').style.display = code ? '' : 'none';
-  const st = document.getElementById('shareState');
-  st.textContent = !code ? '' : (fam && fam.ready && navigator.onLine !== false ? t.shareConnected : t.shareWaiting);
-  st.classList.toggle('on', !!(code && fam && fam.ready && navigator.onLine !== false));
+function reloadAllData() {
+  boxes = loadBoxes();
+  personal = loadPersonal();
+  businessSpend = loadBusiness();
+  dropDeletedCats();
+  if (currentId && !cur()) closeApp();
+  applyLang();
+  if (document.getElementById('personalPage').style.display === 'block') renderPersonalPage();
+  scheduleSync();
+}
+// Replace: this phone's data becomes the received data (this phone's language and look stay; the old data is kept as a backup).
+function replaceAllData(d) {
+  lsSet(IMPORT_BACKUP_KEY, JSON.stringify({ at: new Date().toISOString(), data: LS_MEM }));
+  Object.keys(LS_MEM).forEach(k => { if (k.indexOf('money_') === 0 && DEVICE_KEYS.indexOf(k) < 0) delete LS_MEM[k]; });
+  Object.keys(d).forEach(k => { if (k.indexOf('money_') === 0 && DEVICE_KEYS.indexOf(k) < 0 && typeof d[k] === 'string') LS_MEM[k] = d[k]; });
+  reloadAllData();
+}
+// Add: cards, entries, items, categories and names that are not here yet; doubles are skipped. This phone's settings do not change.
+function addSharedData(d) {
+  const list = k => { try { const l = JSON.parse(d[k] || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+  const sig = e => { const c = Object.assign({}, e); delete c.id; return canon(c); };
+  let added = 0;
+  const addEntries = (local, incoming) => {
+    const ids = new Set(local.filter(e => e && e.id !== undefined && e.id !== null).map(e => String(e.id)));
+    const sigs = new Set(local.filter(Boolean).map(sig));
+    incoming.forEach(e => {
+      if (!e || typeof e !== 'object' || typeof e.amount !== 'number') return;
+      if ((e.id !== undefined && e.id !== null && ids.has(String(e.id))) || sigs.has(sig(e))) return;
+      local.push(e);
+      sigs.add(sig(e));
+      if (e.id !== undefined && e.id !== null) ids.add(String(e.id));
+      added++;
+    });
+  };
+  addEntries(personal, list('money_personal'));
+  savePersonal();
+  addEntries(businessSpend, list('money_business'));
+  saveBusiness();
+  // Cards: the same card (same id, or else the same name) gets the entries it is missing; a new card is added whole.
+  list('money_boxes').forEach(b => {
+    if (!b || typeof b !== 'object' || !Array.isArray(b.entries)) return;
+    const mine = boxes.find(x => x.id === b.id) || (b.name ? boxes.find(x => normKey(x.name || '') === normKey(b.name)) : null);
+    if (mine) { mine.entries = mine.entries || []; addEntries(mine.entries, b.entries); return; }
+    boxes.push(b);
+    added += b.entries.length || 0;
+  });
+  saveBoxes();
+  [['money_items', 'business'], ['money_items_p', 'personal']].forEach(([k, scope]) => {
+    const items = getItems(scope);
+    list(k).forEach(it => { if (it && typeof it.name === 'string' && it.name && !items.some(x => normKey(x.name) === normKey(it.name))) items.push({ name: it.name, cat: typeof it.cat === 'string' ? it.cat : '' }); });
+    saveItems(items, scope);
+  });
+  [['money_cats', 'business'], ['money_cats_p', 'personal']].forEach(([k, scope]) => {
+    const cats = getCats(scope);
+    list(k).forEach(c => { if (typeof c === 'string' && c && cats.indexOf(c) < 0) cats.push(c); });
+    saveCats(cats, scope);
+  });
+  list('money_names').forEach(n => { if (typeof n === 'string' && n) rememberName(n); });
+  reloadAllData();
+  return added;
 }
 
 // ---- Sound wave: shown while a mic is listening, and it jumps with the voice ----
@@ -1984,27 +1895,26 @@ const TEXT = {
     chartSpent: 'סה"כ הוצאות',
     chartOther: 'אחר',
     shareTitle: 'שיתוף',
-    shareNote: 'אותו קוד בכמה טלפונים = אותם נתונים, מתעדכן לבד. קוד ארוך קשה יותר לניחוש',
-    sharePlaceholder: 'קוד משפחה, למשל mo2026',
-    shareConnect: 'חבר',
-    shareDisconnect: 'נתק',
-    shareNoSetup: 'השיתוף עוד לא הוגדר (חסרות הגדרות Firebase).',
-    shareNotHere: 'כאן הנתונים כבר נשמרים בענן של claude.ai.',
-    shareCodeShort: 'הקוד צריך להיות לפחות 6 תווים.',
-    shareConnecting: 'מתחבר...',
-    shareOffline: 'אין חיבור לאינטרנט. בחיבור הראשון צריך אינטרנט.',
-    shareFailed: 'החיבור לא הצליח: ',
-    shareSyncError: 'השיתוף לא הצליח לשמור: ',
-    shareConnected: 'מחובר. שינויים מופיעים בכל הטלפונים עם הקוד הזה.',
-    shareWaiting: 'ממתין לאינטרנט. מה שנרשם נשמר בטלפון ויישלח כשיחזור החיבור.',
-    shareUploaded: 'הנתונים של הטלפון הזה הועלו לקוד.',
-    shareLoaded: 'הנתונים מהקוד נטענו. מה שהיה בטלפון נשמר כגיבוי.',
-    shareDisconnected: 'נותק. הנתונים נשארו בטלפון הזה.',
-    shareDisconnectSure: 'לנתק את השיתוף? הנתונים יישארו בטלפון הזה, אבל שינויים לא יעברו יותר בין הטלפונים.',
-    shareChoiceTitle: 'בקוד הזה כבר יש נתונים',
-    shareChoiceText: 'מה לעשות?',
-    shareUpload: 'להעלות את הנתונים של הטלפון הזה (מחליף את מה שבקוד)',
-    shareLoad: 'לטעון את הנתונים מהקוד (מה שבטלפון יישמר כגיבוי)',
+    shareNote: 'שולחים את כל הנתונים בהודעת וואטסאפ. מי שפותח את הקישור מקבל אותם. בלי הרשמה ובלי שרת',
+    sharePhonePlaceholder: 'מספר טלפון, למשל 050-1234567',
+    shareWaBtn: 'שלח בוואטסאפ',
+    shareBadNumber: 'מספר הטלפון לא נראה תקין.',
+    sharePreparing: 'מכין את ההודעה...',
+    shareOpened: 'וואטסאפ נפתח עם ההודעה. לחצו שלח.',
+    shareMsgText: 'הנתונים שלי ממעקב הכספים. פתחו את הקישור כדי לקבל אותם:',
+    shareTooBig: 'הנתונים גדולים מדי לקישור, אז הם נשלחים כקובץ גיבוי. בחרו וואטסאפ בתפריט השיתוף.',
+    shareFileBtn: 'שיתוף קובץ הגיבוי',
+    shareFileText: 'קובץ נתונים ממעקב הכספים. לפתיחה: הגדרות > גיבוי > טעינת גיבוי מקובץ.',
+    shareFileDone: 'הקובץ שותף.',
+    shareFileSaved: 'הקובץ נשמר. שלחו אותו בוואטסאפ כקובץ.',
+    importTitle: 'התקבלו נתונים',
+    importWhat: (cards, entries) => cards + ' כרטיסים, ' + entries + ' רשומות',
+    importAsk: 'להחליף את הנתונים שלך או להוסיף אליהם?',
+    importReplaceBtn: 'להחליף את הנתונים שלי (מה שהיה יישמר כגיבוי)',
+    importAddBtn: 'להוסיף לנתונים שלי (בלי כפילויות)',
+    importReplaced: 'הנתונים הוחלפו בנתונים שהתקבלו.',
+    importAdded: n => 'נוספו ' + n + ' רשומות. כפילויות דולגו.',
+    importBad: 'הקישור פגום או לא שלם. בקשו לשלוח שוב.',
     colDate: 'תאריך',
     closeBtn: 'סגירה',
     sayItemHint: 'הקלידו או אמרו פריט. אפשר לומר גם קטגוריה, למשל "סיליקון חומרים".',
@@ -2233,27 +2143,26 @@ const TEXT = {
     chartSpent: 'Total spending',
     chartOther: 'Other',
     shareTitle: 'Share',
-    shareNote: 'The same code on several phones = the same data, updated by itself. A long code is harder to guess',
-    sharePlaceholder: 'Family code, for example mo2026',
-    shareConnect: 'Connect',
-    shareDisconnect: 'Disconnect',
-    shareNoSetup: 'Sharing is not set up yet (the Firebase settings are missing).',
-    shareNotHere: 'Here the data is already saved in the claude.ai cloud.',
-    shareCodeShort: 'The code needs at least 6 characters.',
-    shareConnecting: 'Connecting...',
-    shareOffline: 'No internet connection. The first connection needs the internet.',
-    shareFailed: 'Could not connect: ',
-    shareSyncError: 'Sharing could not save: ',
-    shareConnected: 'Connected. Changes show on every phone with this code.',
-    shareWaiting: 'Waiting for the internet. What you add is kept on the phone and sent when it is back online.',
-    shareUploaded: "This phone's data was uploaded to the code.",
-    shareLoaded: "The code's data was loaded. What was on the phone is kept as a backup.",
-    shareDisconnected: 'Disconnected. The data stays on this phone.',
-    shareDisconnectSure: 'Disconnect sharing? The data stays on this phone, but changes will no longer pass between the phones.',
-    shareChoiceTitle: 'This code already has data',
-    shareChoiceText: 'What should happen?',
-    shareUpload: "Upload this phone's data (replaces what the code has)",
-    shareLoad: "Load the code's data (this phone's data is kept as a backup)",
+    shareNote: 'Send all the data in a WhatsApp message. Whoever opens the link gets it. No sign-in, no server',
+    sharePhonePlaceholder: 'Phone number, for example 050-1234567',
+    shareWaBtn: 'Send on WhatsApp',
+    shareBadNumber: 'That phone number does not look right.',
+    sharePreparing: 'Preparing the message...',
+    shareOpened: 'WhatsApp opened with the message. Press send.',
+    shareMsgText: 'My money tracker data. Open the link to get it:',
+    shareTooBig: 'The data is too big for a link, so it is sent as a backup file. Choose WhatsApp in the share menu.',
+    shareFileBtn: 'Share the backup file',
+    shareFileText: 'A money tracker data file. To open it: Settings > Backup > Load backup from a file.',
+    shareFileDone: 'The file was shared.',
+    shareFileSaved: 'The file was saved. Send it on WhatsApp as a file.',
+    importTitle: 'Data received',
+    importWhat: (cards, entries) => cards + ' cards, ' + entries + ' entries',
+    importAsk: 'Replace your data or add to it?',
+    importReplaceBtn: 'Replace my data (what was here is kept as a backup)',
+    importAddBtn: 'Add to my data (no doubles)',
+    importReplaced: 'Your data was replaced with the data received.',
+    importAdded: n => 'Added ' + n + ' entries. Doubles were skipped.',
+    importBad: 'The link is broken or incomplete. Ask for it to be sent again.',
     colDate: 'Date',
     closeBtn: 'Close',
     sayItemHint: 'Type or say an item. You can also say its category, for example "silicone materials".',
@@ -2415,7 +2324,7 @@ function applyLang() {
   document.getElementById('hideHintsSwitch').checked = hintsHidden();
   applyTheme();
   applyBusinessSettings();
-  famShowState();
+  drawShareNumbers();
   const startMsgEl = document.getElementById('startMsg');
   if (isHintText(startMsgEl.textContent)) startMsgEl.textContent = hint('startHint');
   heard.textContent = '';
@@ -2516,7 +2425,8 @@ function openSettings(scope) {
   document.getElementById('hideHintsSwitch').checked = hintsHidden();
   document.getElementById('lightThemeSwitch').checked = currentTheme() === 'light';
   document.getElementById('shareMsg').textContent = '';
-  famShowState();
+  document.getElementById('shareFileBtn').style.display = 'none';
+  drawShareNumbers();
   document.getElementById('settingsOverlay').classList.add('show');
   document.getElementById('hideHintsSwitch').focus();
 }
@@ -5141,6 +5051,7 @@ function loadBackupFile(event) {
   reader.onload = () => {
     let data;
     try { data = JSON.parse(reader.result); } catch (e) { document.getElementById('fileMsg').textContent = T().fileBad; return; }
+    if (data && data.app === 'money-tracker-share') { closeSettings(); importShared(data, shownMsgEl()); return; }
     if (!data || data.app !== 'money-tracker-all' || !Array.isArray(data.boxes)) { document.getElementById('fileMsg').textContent = T().fileBad; return; }
     // Personal spending in the file is added too, skipping entries that are already here.
     if (false && Array.isArray(data.personal)) {
@@ -5702,7 +5613,7 @@ async function boot() {
   ['homeRow', 'middleArea', 'fileBar', 'versionCards'].forEach(id => { document.getElementById(id).style.display = 'none'; });
   showStartPage(true);
   document.getElementById('startMsg').textContent = hint('startHint');
-  famStart(); // שיתוף: connect with the saved family code (if there is one)
+  importFromHash(); // a link with data (sent by WhatsApp): replace or add?
 }
 boot();
 // Phones keep old copies of the page. When a newer version is on the site, load it (once per version).

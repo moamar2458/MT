@@ -589,10 +589,20 @@ html[dir=ltr] .jobBody .total { text-align: start; }
 .bizLine strong { font-family: var(--num); direction: ltr; white-space: nowrap; }
 .periodRow.bizTotal { grid-template-columns: 1fr auto; margin-top: 8px; }
 /* אישי: "נכנס" and "יוצא" side by side, a long "נשאר" across the full width underneath */
-#personalCards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#personalCards .card.leftCard { grid-column: 1 / -1; }
+#personalCards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+#personalCards .card.inCard { grid-column: 1; grid-row: 1; }
+#personalCards .card.outCard { grid-column: 2; grid-row: 1; }
+#personalCards .card.leftCard { grid-column: 1 / -1; grid-row: 2; }
+/* One open: it takes the full width under the small one, with its table inside; "נשאר" goes under it */
+#personalCards .card.clickCard.open { grid-column: 1 / -1; grid-row: 2; padding: 0; }
+#personalCards.hasOpen .card.leftCard { grid-row: 3; }
+#personalCards .cardHead { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 0; border: none; background: none; font: inherit; color: inherit; text-align: start; cursor: default; }
+#personalCards button.cardHead { cursor: pointer; }
+#personalCards .card.clickCard.open .cardHead { padding: 12px 12px 4px; }
+#personalCards .card.clickCard.open #personalSection { padding: 0 8px 8px; }
+#personalCards .card.clickCard.open #personalList { border: none; background: var(--surface); }
 /* אישי: the "נכנס" and "יוצא" cards open their part of the page */
-#personalCards .card.clickCard { font: inherit; color: inherit; cursor: pointer; border-width: 2px; }
+#personalCards .card.clickCard { font: inherit; color: inherit; border-width: 2px; }
 #personalCards .card.clickCard:hover { background: var(--surface2); }
 #personalCards .card.clickCard h3::after { content: ' \25BE'; }
 #personalCards .card.clickCard.open h3::after { content: ' \25B4'; }
@@ -696,6 +706,43 @@ html[dir=rtl] #editAmount { text-align: end; }
 #pickList button.pickBusiness { background: var(--orangeBg); border-color: var(--orangeLine); color: var(--orange); }
 /* אישי: "הוספה מקטגוריה" and "פריטים וקטגוריות" at the bottom, always shown */
 .perTools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 16px auto 8px; }
+#perChartsBtn.active { border-color: var(--blueLine); background: var(--blueBg); color: var(--blueText); }
+/* גרפים */
+.perCharts { display: none; flex-direction: column; gap: 12px; margin: 4px 0 12px; }
+.perCharts.show { display: flex; }
+.chartCard { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px; }
+.chartTitle { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.chartEmpty { color: var(--muted); font-size: 14px; }
+.pieSvg { display: block; width: min(220px, 70vw); margin: 4px auto 10px; }
+.pieSlice { transition: stroke-width 0.15s; }
+.pieHit, .barHit { cursor: pointer; fill: transparent; }
+.pieGap { stroke: var(--surface); stroke-width: 2.5; pointer-events: none; }
+.pieSlice, .pieCenterLabel, .pieCenterValue { pointer-events: none; }
+.pieCenterLabel { fill: var(--muted); font-size: 13px; text-anchor: middle; }
+.pieCenterValue { fill: var(--text); font-size: 22px; font-weight: 700; text-anchor: middle; font-family: var(--num); }
+.chartLegend { display: flex; flex-direction: column; gap: 2px; }
+.chartLegend.inline { flex-direction: row; gap: 16px; margin-bottom: 6px; }
+.legendRow { display: grid; grid-template-columns: 12px 1fr auto 44px; gap: 8px; align-items: center; padding: 6px 4px; border: none; border-radius: 10px; background: none; font: inherit; color: var(--text); text-align: start; cursor: pointer; }
+.chartLegend.inline .legendRow { display: flex; padding: 0; cursor: default; color: var(--soft); font-size: 13px; }
+.legendRow.picked { background: var(--surface2); }
+.swatch { width: 12px; height: 12px; border-radius: 4px; flex: 0 0 auto; }
+.legendValue { font-family: var(--num); direction: ltr; text-align: end; }
+.legendPct { color: var(--muted); font-size: 13px; text-align: end; direction: ltr; }
+.barSvg { display: block; width: 100%; height: auto; }
+.barIn { fill: var(--green); }
+.barOut { fill: var(--red); }
+.barIn.picked, .barOut.picked { stroke: var(--text); stroke-width: 1.5; }
+.gridLine { stroke: var(--rowLine); stroke-width: 1; }
+.baseLine { stroke: var(--line); stroke-width: 1; }
+.axisLabel { fill: var(--muted); font-size: 11px; font-family: var(--num); }
+.axisLabel.picked { fill: var(--text); font-weight: 700; }
+.chartInfo { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 14px; font-family: var(--num); }
+.chartInfoMonth { font-weight: 700; color: var(--text); width: 100%; }
+/* Sound wave under the mics while listening */
+.voiceWave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 0; opacity: 0; overflow: hidden; transition: height 0.2s, opacity 0.2s, margin 0.2s; direction: ltr; }
+.voiceWave.on { height: 44px; opacity: 1; margin: 4px auto; }
+.voiceWave span { width: 4px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.1); transform-origin: center; }
+#startPage .voiceWave.on { margin: -10px auto -6px; }
 #personalPage .perTools .itemsOpenBtn { display: inline-block; margin: 0; }
 .tplOpenBtn { color: var(--blueText); border-color: var(--blueLine); background: var(--blueBg); }
 .perMsg { display: block; text-align: center; margin: 4px 0 20px; }
@@ -852,17 +899,18 @@ html[dir=rtl] #editAmount { text-align: end; }
     <button class="startMic blue" id="startBlue"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startExpenses"></span></button>
     <button class="startMic green" id="startGreen"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startIncome"></span></button>
   </div>
+  <div class="voiceWave" id="startWave" aria-hidden="true"></div>
   <button class="startMic purple" id="startPurple"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startNewCard"></span></button>
   <span class="homeMicMsg" id="startMsg"></span><button class="enterBtn" id="enterBtn" data-t="enterBtn"></button><button class="personalBtn" id="personalBtn" data-t="personalBtn"></button>
   <div class="versionTag" id="versionStart"></div></div>
 <!-- Personal page: what was said with "אישי" on the red and green mics -->
 <div id="personalPage" style="display:none">
   <h1 class="perHead"><button class="perMic" id="perMicBtn" type="button" onclick="listenPersonal()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg><span data-t="personalPageTitle"></span></button></h1>
+  <div class="voiceWave" id="perWave" aria-hidden="true"></div>
   <div class="homeMicMsg perMicMsg" id="perMicMsg"></div>
   <div class="cards" id="personalCards"></div>
   <!-- Closed when the page opens. "נכנס" opens the income, "יצא" opens the spending. -->
   <div id="personalSection" style="display:none">
-  <h2 class="perSectionTitle" id="perSectionTitle"></h2>
   <div class="viewTabs">
     <button id="perDayBtn" class="viewTab" onclick="setPersonalView('day')" data-t="daily"></button>
     <button id="perWeekBtn" class="viewTab active" onclick="setPersonalView('week')" data-t="weekly"></button>
@@ -873,7 +921,9 @@ html[dir=rtl] #editAmount { text-align: end; }
   </div>
   <div class="perTools">
     <button class="fileBtn tplOpenBtn" id="perAddItemBtn" onclick="addPersonalItem()" data-t="addItemBtn"></button>
+    <button class="fileBtn tplOpenBtn" id="perChartsBtn" type="button" onclick="togglePersonalCharts()" aria-expanded="false" data-t="chartsBtn"></button>
   </div>
+  <div class="perCharts" id="perCharts"></div>
   <button class="cardsGear" id="perGear" onclick="openSettings('personal')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <div class="homeMicMsg perMsg" id="perMsg"></div>
 </div>
@@ -1090,7 +1140,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 44;
+const APP_VERSION = 45;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -1543,6 +1593,39 @@ function famShowState() {
   st.classList.toggle('on', !!(code && fam && fam.ready && navigator.onLine !== false));
 }
 
+// ---- Sound wave: shown while a mic is listening, and it jumps with the voice ----
+// (The level comes from the speech recognizer's own signals - speech heard, words coming in - so the mic is not
+// opened a second time, which can stop the recognizer on some phones.)
+const WAVES = [{ el: 'startWave', mics: { startBlue: 'var(--red)', startGreen: 'var(--green)' } }, { el: 'perWave', mics: { perMicBtn: 'var(--blue)' } }];
+let waveLevel = 0, waveRaf = null;
+function waveKick(v) { waveLevel = Math.min(1, Math.max(waveLevel, v)); waveWatch(); }
+function waveTick(time) {
+  let any = false;
+  WAVES.forEach(w => {
+    const el = document.getElementById(w.el);
+    if (!el) return;
+    const on = Object.keys(w.mics).find(id => document.getElementById(id).classList.contains('listening'));
+    el.classList.toggle('on', !!on);
+    if (!on) return;
+    any = true;
+    el.style.color = w.mics[on];
+    if (!el.childElementCount) for (let i = 0; i < 29; i++) el.appendChild(document.createElement('span'));
+    const bars = el.children, n = bars.length;
+    for (let i = 0; i < n; i++) {
+      const env = Math.sin(Math.PI * (i + 0.5) / n); // taller in the middle
+      const wob = 0.5 + 0.5 * Math.sin(time / 120 + i * 0.75) * Math.cos(time / 290 - i * 0.4);
+      const h = 0.1 + env * (0.1 + 0.12 * wob + waveLevel * (0.3 + 0.6 * wob));
+      bars[i].style.transform = 'scaleY(' + Math.min(1, h).toFixed(3) + ')';
+    }
+  });
+  waveLevel *= 0.95;
+  waveRaf = any ? requestAnimationFrame(waveTick) : null;
+}
+function waveWatch() { if (!waveRaf) waveRaf = requestAnimationFrame(waveTick); }
+// A mic turning on or off starts or stops the wave.
+const waveObserver = new MutationObserver(waveWatch);
+['startBlue', 'startGreen', 'perMicBtn'].forEach(id => waveObserver.observe(document.getElementById(id), { attributes: true, attributeFilter: ['class'] }));
+
 // When you come back to this tab (for example after adding something on the phone), get the latest data.
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || !booted || !cloud || syncing || syncTimer) return;
@@ -1694,6 +1777,8 @@ function startVoice(btn, msgEl, onText, onNothing) {
       cancel: () => { finished = true; btn.classList.remove('listening'); if (activeRec === me) activeRec = null; try { rec.abort(); } catch (e) { /* ignore */ } }
     };
     rec.onstart = () => { btn.classList.add('listening'); msgEl.textContent = t.listening; };
+    rec.onsoundstart = () => waveKick(0.35);
+    rec.onspeechstart = () => waveKick(0.8);
     rec.onend = finish;
     rec.onerror = e => {
       const blocked = ['not-allowed', 'service-not-allowed', 'audio-capture', 'network'].indexOf(e.error) >= 0;
@@ -1716,6 +1801,7 @@ function startVoice(btn, msgEl, onText, onNothing) {
       let said = '', isFinal = false;
       for (let i = 0; i < e.results.length; i++) { said += e.results[i][0].transcript; if (e.results[i].isFinal) isFinal = true; }
       heardSoFar = said;
+      waveKick(0.55 + Math.random() * 0.45); // words coming in: the wave jumps
       if (said.trim()) msgEl.textContent = t.listening + ' "' + said.trim() + '"';
       if (isFinal) finish();
     };
@@ -1741,7 +1827,7 @@ function startVoice(btn, msgEl, onText, onNothing) {
       else if (code === 'unavailable') msgEl.textContent = t.noVoice;
       else if (code !== 'dismissed' && code !== 'stopped' && code !== 'viewer_stopped' && code !== 'hidden') msgEl.textContent = t.cantHear;
     };
-    offs.push(dictation.onPartial(e => { if (e.text) { clearTimeout(timer); lastPartial = e.text; msgEl.textContent = t.listening + ' "' + (text + ' ' + e.text).trim() + '"'; } }));
+    offs.push(dictation.onPartial(e => { if (e.text) { waveKick(0.55 + Math.random() * 0.45); clearTimeout(timer); lastPartial = e.text; msgEl.textContent = t.listening + ' "' + (text + ' ' + e.text).trim() + '"'; } }));
     offs.push(dictation.onFinal(e => { text += (text ? ' ' : '') + e.text; lastPartial = ''; stopIn(1500); }));
     offs.push(dictation.onState(e => {
       if (e.state === 'listening') { btn.classList.add('listening'); msgEl.textContent = t.listening; stopIn(8000); }
@@ -1892,6 +1978,11 @@ const TEXT = {
     colItem: 'פריט',
     colAmount: 'סכום',
     colDesc: 'תיאור',
+    chartsBtn: 'גרפים',
+    chartWhere: 'לאן הולך הכסף',
+    chartMonths: 'הכנסות מול הוצאות לפי חודש',
+    chartSpent: 'סה"כ הוצאות',
+    chartOther: 'אחר',
     shareTitle: 'שיתוף',
     shareNote: 'אותו קוד בכמה טלפונים = אותם נתונים, מתעדכן לבד. קוד ארוך קשה יותר לניחוש',
     sharePlaceholder: 'קוד משפחה, למשל mo2026',
@@ -2136,6 +2227,11 @@ const TEXT = {
     colItem: 'Item',
     colAmount: 'Amount',
     colDesc: 'Description',
+    chartsBtn: 'Graphs',
+    chartWhere: 'Where the money goes',
+    chartMonths: 'Income vs spending by month',
+    chartSpent: 'Total spending',
+    chartOther: 'Other',
     shareTitle: 'Share',
     shareNote: 'The same code on several phones = the same data, updated by itself. A long code is harder to guess',
     sharePlaceholder: 'Family code, for example mo2026',
@@ -2540,7 +2636,7 @@ function addPersonalEntry(kind, amount, note, item, cat) {
   const now = new Date();
   const entry = { id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6), kind: kind, amount: amount, note: note, date: now.toLocaleDateString(), day: dayKey(now) };
   if (item && kind !== 'income') entry.item = item;
-  else if (cat && kind !== 'income') entry.cat = cat;
+  else if (cat) entry.cat = cat; // income too, for "לפי קטגוריה"
   personal.unshift(entry);
   savePersonal();
   renderPersonalPage();
@@ -2586,8 +2682,30 @@ async function removeCategory(scope, old) {
   if (!(await askConfirm(T().removeCatSure.replace('{c}', old)))) return false;
   saveItems(getItems(scope).filter(x => x.cat !== old), scope);
   saveCats(getCats(scope).filter(c => c !== old), scope);
+  dropDeletedCats();
   itemsChanged();
+  renderPersonalPage();
   return true;
+}
+// Entries whose category was deleted: the old name becomes their item (income: their description),
+// so they show under that name and not in a "no category" group.
+function dropDeletedCats() {
+  const fix = (list, save) => {
+    let changed = false;
+    list.forEach(e => {
+      if (!e || !e.cat || catExists(e.cat)) return;
+      if (e.kind === 'income') { if (!(typeof e.desc === 'string' ? e.desc : (e.note ? incomeDesc(e.note) : ''))) e.desc = e.cat; }
+      else if (!e.item) e.item = e.cat;
+      delete e.cat;
+      changed = true;
+    });
+    if (changed) save();
+  };
+  fix(personal, savePersonal);
+  fix(businessSpend, saveBusiness);
+  let boxChanged = false;
+  boxes.forEach(b => fix(b.entries || [], () => { boxChanged = true; }));
+  if (boxChanged) saveBoxes();
 }
 // First time only: start the list with a few work materials. They can be changed or removed.
 function seedItems() {
@@ -3291,26 +3409,28 @@ function renderCategoryBreakdown(box, entries, foldPrefix, redraw, emptyText, sc
   const t = T();
   if (!entries.length) { box.appendChild(cell(emptyText, 'savedTitle')); return; }
   const cats = {};
+  const loose = {}; // entries with no category: each under its own name (no "no category" group)
   let grand = 0;
   entries.forEach(e => {
-    const item = e.item || '';
-    const cat = (item && itemCategory(item, scope)) || e.cat || '';
-    const c = cats[cat] = cats[cat] || { total: 0, items: {} };
-    const key = item || t.noItem;
-    c.items[key] = (c.items[key] || 0) + e.amount;
-    c.total += e.amount;
+    const cat = entryCat(e, scope);
+    const name = e.item || (scope === 'personal' ? personalDesc(e) : shownNote(e)) || e.cat || t.noItem;
+    if (cat) {
+      const c = cats[cat] = cats[cat] || { total: 0, items: {} };
+      c.items[name] = (c.items[name] || 0) + e.amount;
+      c.total += e.amount;
+    } else loose[name] = (loose[name] || 0) + e.amount;
     grand += e.amount;
   });
   const head = document.createElement('div');
   head.className = 'periodRow head catRow';
   head.append(cell(t.colItem), cell(t.colAmount));
   box.appendChild(head);
-  Object.keys(cats).sort((a, b) => (a === '') - (b === '') || cats[b].total - cats[a].total).forEach(cat => {
+  Object.keys(cats).sort((a, b) => cats[b].total - cats[a].total).forEach(cat => {
     const foldKey = foldPrefix + '|cat|' + cat;
     const open = periodFolds.has(foldKey) ? periodFolds.get(foldKey) : true;
     const title = document.createElement('div');
     title.className = 'periodTitle foldTitle';
-    title.append(cell((open ? '▾ ' : '▸ ') + (cat || t.noCat)), cell(cats[cat].total.toFixed(2), 'foldSum'));
+    title.append(cell((open ? '▾ ' : '▸ ') + cat), cell(cats[cat].total.toFixed(2), 'foldSum'));
     title.onclick = () => { periodFolds.set(foldKey, !open); redraw(); };
     box.appendChild(title);
     if (!open) return;
@@ -3321,6 +3441,12 @@ function renderCategoryBreakdown(box, entries, foldPrefix, redraw, emptyText, sc
       row.append(cell(name, 'period'), cell(items[name].toFixed(2)));
       box.appendChild(row);
     });
+  });
+  Object.keys(loose).sort((a, b) => loose[b] - loose[a]).forEach(name => {
+    const row = document.createElement('div');
+    row.className = 'periodRow catRow looseRow';
+    row.append(cell(name, 'period'), cell(loose[name].toFixed(2)));
+    box.appendChild(row);
   });
   const total = document.createElement('div');
   total.className = 'periodRow catRow totalRow';
@@ -3339,11 +3465,11 @@ function openPersonalPage() {
 let personalOpen = null;
 function togglePersonalSection(which) {
   personalOpen = personalOpen === which ? null : which;
-  if (personalOpen === 'in' && personalView === 'category') personalView = 'week'; // "by category" is only for spending
   renderPersonalPage();
 }
-// The three cards on top: "נכנס" opens the money in, "יצא" opens the spending, "נשאר" just shows what is left.
-// Below them, only the open part: its view buttons and its list by day / week / month (or by category for spending).
+// The cards on top. Closed: "נכנס" and "יוצא" small side by side, "נשאר" a wide bar under them.
+// Open (a tap on "נכנס" or "יוצא"): that one becomes a big box with its table inside, full width; the other one
+// stays small in its corner on top, and "נשאר" moves down under the open table.
 function renderPersonalPage() {
   const t = T();
   document.getElementById('perDayBtn').classList.toggle('active', personalView === 'day');
@@ -3357,42 +3483,44 @@ function renderPersonalPage() {
   };
   const all = sum(personal);
   const cards = document.getElementById('personalCards');
+  const section = document.getElementById('personalSection');
+  document.getElementById('personalPage').insertBefore(section, cards.nextSibling); // out of the card before it is redrawn
   cards.innerHTML = '';
+  cards.classList.toggle('hasOpen', !!personalOpen);
   [[t.personalIn, all.income, 'income', 'in'], [t.personalOut, all.out, 'personal', 'out'], [t.personalLeft, all.income - all.out, 'blueColor', null]].forEach(c => {
-    const card = document.createElement(c[3] ? 'button' : 'div');
-    card.className = c[3] ? 'card' : 'card leftCard'; // "נשאר": the long box under the other two
+    const card = document.createElement('div');
+    card.className = c[3] ? 'card clickCard ' + (c[3] === 'in' ? 'inCard' : 'outCard') : 'card leftCard';
+    const head = document.createElement(c[3] ? 'button' : 'div');
+    head.className = 'cardHead';
     const h = document.createElement('h3');
     h.textContent = c[0];
     const v = document.createElement('div');
     v.className = 'total ' + c[2];
     v.textContent = c[1].toFixed(2);
-    card.append(h, v);
+    head.append(h, v);
+    card.appendChild(head);
     if (c[3]) {
       const which = c[3];
-      card.classList.add('clickCard', which === 'in' ? 'inCard' : 'outCard');
-      card.type = 'button';
+      head.type = 'button';
       card.classList.toggle('open', personalOpen === which);
-      card.setAttribute('aria-expanded', personalOpen === which ? 'true' : 'false');
-      card.onclick = () => togglePersonalSection(which);
+      head.setAttribute('aria-expanded', personalOpen === which ? 'true' : 'false');
+      head.onclick = () => togglePersonalSection(which);
+      if (personalOpen === which) card.appendChild(section);
     }
     cards.appendChild(card);
   });
-  const section = document.getElementById('personalSection');
   section.style.display = personalOpen ? 'block' : 'none';
+  if (document.getElementById('perCharts').classList.contains('show')) renderPersonalCharts();
   if (!personalOpen) return;
   const isIn = personalOpen === 'in';
-  const sectionTitle = document.getElementById('perSectionTitle');
-  sectionTitle.textContent = isIn ? t.incomeTitle : t.startExpenses;
-  sectionTitle.className = 'perSectionTitle ' + (isIn ? 'income' : 'personal');
-  document.getElementById('perCatBtn').style.display = isIn ? 'none' : '';
   const shown = personal.filter(p => isIn ? p.kind === 'income' : p.kind !== 'income');
   const box = document.getElementById('personalList');
   box.innerHTML = '';
   if (personal.length === 0) { box.appendChild(cell(hintsHidden() ? (isIn ? t.noPersonalIn : t.noPersonal) : t.personalEmpty, 'savedTitle')); return; }
   if (shown.length === 0) { box.appendChild(cell(isIn ? t.noPersonalIn : t.noPersonal, 'savedTitle')); return; }
-  // By category: how much personal spending went on each category (חשמל, אוכל...).
-  if (!isIn && personalView === 'category') {
-    renderCategoryBreakdown(box, shown, 'personal', renderPersonalPage, t.noPersonal, 'personal');
+  // By category: how much went on each category (חשמל, אוכל...) or came from each (משכורת...).
+  if (personalView === 'category') {
+    renderCategoryBreakdown(box, shown, 'personal|' + personalOpen, renderPersonalPage, isIn ? t.noPersonalIn : t.noPersonal, 'personal');
     return;
   }
   const periods = {};
@@ -3402,22 +3530,23 @@ function renderPersonalPage() {
     const k = periodKey(d, personalView);
     (periods[k] = periods[k] || []).push(p);
   });
-  const headRow = document.createElement('div');
-  headRow.className = 'perLine perHeadRow';
-  headRow.append(cell(t.colDate), cell(t.colDesc), cell(t.colAmount, 'perHeadAmount'), cell(''), cell(''));
-  box.appendChild(headRow);
   Object.keys(periods).sort().reverse().forEach((k, idx) => {
     // Same as the job summary: only the newest date bar is open until you click.
     const foldKey = 'personal|' + personalOpen + '|' + personalView + '|' + k;
     const open = periodFolds.has(foldKey) ? periodFolds.get(foldKey) : idx === 0;
     const ps = sum(periods[k]);
     const periodTotal = isIn ? ps.income : ps.out;
+    // First the date line (the date only), then the column names under it.
     const title = document.createElement('div');
     title.className = 'periodTitle foldTitle';
-    title.append(cell((open ? '▾ ' : '▸ ') + periodLabel(k, personalView)), cell((isIn ? '+' : '-') + periodTotal.toFixed(2), 'foldSum'));
+    title.append(cell((open ? '▾ ' : '▸ ') + periodLabel(k, personalView)));
     title.onclick = () => { periodFolds.set(foldKey, !open); renderPersonalPage(); };
     box.appendChild(title);
     if (!open) return;
+    const headRow = document.createElement('div');
+    headRow.className = 'perLine perHeadRow';
+    headRow.append(cell(t.colDate), cell(t.colDesc), cell(t.colAmount, 'perHeadAmount'), cell(''), cell(''));
+    box.appendChild(headRow);
     periods[k].slice().sort((a, b) => (b.day || '').localeCompare(a.day || '')).forEach(p => {
       const line = document.createElement('div');
       line.className = 'perLine';
@@ -3435,8 +3564,10 @@ function renderPersonalPage() {
       del.className = 'del';
       del.textContent = '✕';
       del.onclick = () => { personal = personal.filter(x => x !== p); savePersonal(); renderPersonalPage(); };
-      const noteCell = cell(personalDesc(p), 'perNote');
-      if (itemTag(p, 'personal')) noteCell.appendChild(cell(itemTag(p, 'personal'), 'itemChip'));
+      const desc = personalDesc(p);
+      const noteCell = cell(desc, 'perNote');
+      const tag = itemTag(p, 'personal');
+      if (tag && tag !== desc) noteCell.appendChild(cell(tag, 'itemChip'));
       line.append(cell(p.date || '', 'perDate'), noteCell, amt, edit, del);
       box.appendChild(line);
     });
@@ -3449,6 +3580,161 @@ function renderPersonalPage() {
     total.appendChild(d);
     box.appendChild(total);
   });
+}
+
+// ---- אישי: "גרפים" - where the money goes (by category) and income vs spending per month ----
+// Category colors: a fixed order, checked for color-blind readers on both the dark and the light background.
+const CHART_COLORS = {
+  dark: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#0ca30c', '#9085e9'],
+  light: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6']
+};
+let chartPick = { pie: null, month: null }; // the slice or month tapped (its numbers are shown)
+function togglePersonalCharts() {
+  const box = document.getElementById('perCharts');
+  const on = !box.classList.contains('show');
+  box.classList.toggle('show', on);
+  document.getElementById('perChartsBtn').classList.toggle('active', on);
+  document.getElementById('perChartsBtn').setAttribute('aria-expanded', on ? 'true' : 'false');
+  chartPick = { pie: null, month: null };
+  if (on) { renderPersonalCharts(); box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+const svgEl = (tag, attrs) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(attrs || {}).forEach(k => el.setAttribute(k, attrs[k])); return el; };
+const money0 = v => Math.round(v).toLocaleString(lang === 'he' ? 'he-IL' : 'en-US');
+function renderPersonalCharts() {
+  const t = T();
+  const box = document.getElementById('perCharts');
+  box.innerHTML = '';
+  const colors = CHART_COLORS[currentTheme()];
+  // 1. Pie (a ring): spending by category; entries with no category count under their own name.
+  const groups = {};
+  personal.filter(p => p.kind !== 'income').forEach(p => {
+    const name = entryCat(p, 'personal') || personalDesc(p) || t.noItem;
+    groups[name] = (groups[name] || 0) + p.amount;
+  });
+  let slices = Object.keys(groups).map(n => ({ name: n, value: groups[n] })).filter(s => s.value > 0).sort((a, b) => b.value - a.value);
+  if (slices.length > 7) { // up to 6 colors and "אחר" for the rest
+    const rest = slices.slice(6).reduce((s, x) => s + x.value, 0);
+    slices = slices.slice(0, 6).concat([{ name: t.chartOther, value: rest, other: true }]);
+  }
+  const total = slices.reduce((s, x) => s + x.value, 0);
+  slices.forEach((s, i) => { s.color = s.other ? 'var(--muted)' : colors[i]; });
+  const pieCard = document.createElement('div');
+  pieCard.className = 'chartCard';
+  pieCard.appendChild(cell(t.chartWhere, 'chartTitle'));
+  if (!total) pieCard.appendChild(cell(t.noPersonal, 'chartEmpty'));
+  else {
+    const size = 200, r = 80, w = 30, cx = size / 2, cy = size / 2;
+    const svg = svgEl('svg', { viewBox: '0 0 ' + size + ' ' + size, class: 'pieSvg', role: 'img', 'aria-label': t.chartWhere });
+    let a0 = -Math.PI / 2;
+    slices.forEach((s, i) => {
+      const a1 = a0 + (s.value / total) * Math.PI * 2;
+      const big = a1 - a0 > Math.PI ? 1 : 0;
+      const p = (a, rad) => (cx + rad * Math.cos(a)).toFixed(2) + ' ' + (cy + rad * Math.sin(a)).toFixed(2);
+      const d = slices.length === 1
+        ? 'M ' + p(-Math.PI / 2, r) + ' A ' + r + ' ' + r + ' 0 1 1 ' + p(Math.PI * 1.5 - 0.0001, r) + ' Z'
+        : 'M ' + p(a0, r) + ' A ' + r + ' ' + r + ' 0 ' + big + ' 1 ' + p(a1, r);
+      const path = svgEl('path', { d: d, fill: 'none', stroke: s.color, 'stroke-width': chartPick.pie === i ? w + 8 : w, class: 'pieSlice' });
+      const hit = svgEl('path', { d: d, fill: 'none', stroke: 'transparent', 'stroke-width': w + 16, class: 'pieHit' });
+      const tip = svgEl('title'); tip.textContent = s.name + ': ' + money0(s.value) + ' (' + Math.round(s.value / total * 100) + '%)';
+      hit.appendChild(tip);
+      hit.onclick = () => { chartPick.pie = chartPick.pie === i ? null : i; renderPersonalCharts(); };
+      svg.append(path, hit);
+      a0 = a1;
+    });
+    // gaps between the slices, in the card's color
+    if (slices.length > 1) {
+      let a = -Math.PI / 2;
+      slices.forEach(s => {
+        svg.appendChild(svgEl('line', { x1: cx + (r - w / 2 - 6) * Math.cos(a), y1: cy + (r - w / 2 - 6) * Math.sin(a), x2: cx + (r + w / 2 + 6) * Math.cos(a), y2: cy + (r + w / 2 + 6) * Math.sin(a), class: 'pieGap' }));
+        a += (s.value / total) * Math.PI * 2;
+      });
+    }
+    const pick = chartPick.pie !== null ? slices[chartPick.pie] : null;
+    const c1 = svgEl('text', { x: cx, y: cy - 4, class: 'pieCenterLabel' }); c1.textContent = pick ? pick.name : t.chartSpent;
+    const c2 = svgEl('text', { x: cx, y: cy + 20, class: 'pieCenterValue' }); c2.textContent = money0(pick ? pick.value : total);
+    svg.append(c1, c2);
+    pieCard.appendChild(svg);
+    // The legend is also the table: name, amount and share of each part.
+    const legend = document.createElement('div');
+    legend.className = 'chartLegend';
+    slices.forEach((s, i) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'legendRow' + (chartPick.pie === i ? ' picked' : '');
+      const sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = s.color;
+      row.append(sw, cell(s.name, 'legendName'), cell(money0(s.value), 'legendValue'), cell(Math.round(s.value / total * 100) + '%', 'legendPct'));
+      row.onclick = () => { chartPick.pie = chartPick.pie === i ? null : i; renderPersonalCharts(); };
+      legend.appendChild(row);
+    });
+    pieCard.appendChild(legend);
+  }
+  box.appendChild(pieCard);
+
+  // 2. Bars: income and spending side by side for each of the last 6 months.
+  const now = new Date();
+  const months = [];
+  for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({ key: periodKey(d, 'month'), date: d, income: 0, out: 0 }); }
+  personal.forEach(p => {
+    const d = entryDate(p);
+    if (!d) return;
+    const m = months.find(x => x.key === periodKey(d, 'month'));
+    if (m) { if (p.kind === 'income') m.income += p.amount; else m.out += p.amount; }
+  });
+  const barCard = document.createElement('div');
+  barCard.className = 'chartCard';
+  barCard.appendChild(cell(t.chartMonths, 'chartTitle'));
+  const legend2 = document.createElement('div');
+  legend2.className = 'chartLegend inline';
+  [[t.personalIn, 'var(--green)'], [t.personalOut, 'var(--red)']].forEach(x => {
+    const it = document.createElement('div'); it.className = 'legendRow';
+    const sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = x[1];
+    it.append(sw, cell(x[0], 'legendName'));
+    legend2.appendChild(it);
+  });
+  barCard.appendChild(legend2);
+  const max = Math.max(1, ...months.map(m => Math.max(m.income, m.out)));
+  const step = Math.pow(10, Math.floor(Math.log10(max)));
+  const top = Math.ceil(max / step / 2) * step * 2 >= max * 1.6 ? Math.ceil(max / step) * step : Math.ceil(max / step / 2) * step * 2;
+  const W = 340, H = 210, padL = 44, padR = 8, padT = 10, padB = 28;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const svg2 = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'barSvg', role: 'img', 'aria-label': t.chartMonths, direction: 'ltr' });
+  for (let g = 0; g <= 4; g++) {
+    const v = top * g / 4, y = padT + plotH - plotH * g / 4;
+    svg2.appendChild(svgEl('line', { x1: padL, x2: W - padR, y1: y, y2: y, class: g ? 'gridLine' : 'baseLine' }));
+    const lab = svgEl('text', { x: padL - 6, y: y + 4, class: 'axisLabel', 'text-anchor': 'end' }); lab.textContent = money0(v);
+    svg2.appendChild(lab);
+  }
+  const slot = plotW / months.length, bw = Math.min(18, slot / 3);
+  const loc = lang === 'he' ? 'he-IL' : 'en-US';
+  months.forEach((m, i) => {
+    const x0 = padL + slot * i + slot / 2;
+    const bar = (v, x, cls) => {
+      const h = v / top * plotH;
+      if (h <= 0) return;
+      const y = padT + plotH - h, rr = Math.min(4, h, bw / 2);
+      svg2.appendChild(svgEl('path', { d: 'M' + x + ' ' + (padT + plotH) + ' V' + (y + rr) + ' Q' + x + ' ' + y + ' ' + (x + rr) + ' ' + y + ' H' + (x + bw - rr) + ' Q' + (x + bw) + ' ' + y + ' ' + (x + bw) + ' ' + (y + rr) + ' V' + (padT + plotH) + ' Z', class: cls + (chartPick.month === i ? ' picked' : '') }));
+    };
+    bar(m.income, x0 - bw - 1, 'barIn');
+    bar(m.out, x0 + 1, 'barOut');
+    const lab = svgEl('text', { x: x0, y: H - 8, class: 'axisLabel' + (chartPick.month === i ? ' picked' : ''), 'text-anchor': 'middle' });
+    lab.textContent = m.date.toLocaleDateString(loc, { month: 'short' });
+    svg2.appendChild(lab);
+    const hit = svgEl('rect', { x: padL + slot * i, y: padT, width: slot, height: plotH + padB, class: 'barHit' });
+    const tip = svgEl('title'); tip.textContent = m.date.toLocaleDateString(loc, { month: 'long', year: 'numeric' }) + ' · ' + t.personalIn + ' ' + money0(m.income) + ' · ' + t.personalOut + ' ' + money0(m.out);
+    hit.appendChild(tip);
+    hit.onclick = () => { chartPick.month = chartPick.month === i ? null : i; renderPersonalCharts(); };
+    svg2.appendChild(hit);
+  });
+  barCard.appendChild(svg2);
+  // The tapped month's numbers (tap a month); by default the current month.
+  const pm = months[chartPick.month === null ? months.length - 1 : chartPick.month];
+  const info = document.createElement('div');
+  info.className = 'chartInfo';
+  info.append(cell(pm.date.toLocaleDateString(loc, { month: 'long', year: 'numeric' }), 'chartInfoMonth'),
+    cell(t.personalIn + ' ' + money0(pm.income), 'income'), cell(t.personalOut + ' ' + money0(pm.out), 'personal'),
+    cell(t.personalLeft + ' ' + money0(pm.income - pm.out), 'blueColor'));
+  barCard.appendChild(info);
+  box.appendChild(barCard);
 }
 
 // Turns an entry's day into a real date. New entries have a sortable day; old ones had local date text.
@@ -4375,16 +4661,23 @@ function spendNote(sentence, item, card) {
 function cardNote(kind, sentence, item, card) { return kind === 'income' ? '' : spendNote(sentence, item, card); }
 // What an entry shows (the same in the cards, in עסק and in אישי). Older entries were saved with the whole sentence, so the same rules are used when drawing.
 function shownNote(e) {
-  if (e.custom) return e.note || (e.kind !== 'income' && e.item ? e.item : ''); // text typed in the edit window
+  if (e.custom) return e.note || (e.kind !== 'income' && e.item ? e.item : '') || (e.kind !== 'income' ? e.cat || '' : ''); // text typed in the edit window
   if (e.kind === 'income') return ''; // money in (business or personal): only the date and the plus amount
   if (e.item) return e.item;
-  return e.note || '';
+  return e.note || e.cat || ''; // only a category: the category is shown as the item
+}
+// A category that still exists (in either section). A deleted one no longer counts anywhere.
+function catExists(cat) { return !!cat && (getCats('personal').indexOf(cat) >= 0 || getCats('business').indexOf(cat) >= 0); }
+// An entry's category for the tables: its item's category, else its own; '' when it has none (or it was deleted).
+function entryCat(e, scope) {
+  const c = (e.item && itemCategory(e.item, scope)) || e.cat || '';
+  return catExists(c) ? c : '';
 }
 // אישי: what an amount was for, in the description column. Typed (or said) text is kept in "desc";
 // without it, spending shows its item or text as before, and income its saved text.
 function personalDesc(e) {
   if (typeof e.desc === 'string') return e.desc;
-  return e.kind === 'income' ? (e.note ? incomeDesc(e.note) : '') : shownNote(e); // (older income kept the whole sentence)
+  return e.kind === 'income' ? ((e.note ? incomeDesc(e.note) : '') || e.cat || '') : shownNote(e); // (older income kept the whole sentence)
 }
 // Saves the description typed in an edit box. Unchanged: nothing is saved, so it keeps following the item.
 function setPersonalDesc(e, value, before) {
@@ -4402,6 +4695,7 @@ const INCOME_WORDS = [
   'salary', 'wage', 'wages', 'paycheck', 'bonus', 'refund', 'gift', 'allowance', 'benefit', 'benefits', 'grant',
   'pension', 'interest', 'dividend', 'dividends', 'income', 'received'
 ];
+const GENERIC_INCOME = ['קיבלתי', 'הכנסה', 'received', 'income']; // income, but not necessarily personal
 function incomeWordTokens(sentence) {
   return String(sentence || '').toLowerCase()
     .replace(/[.,!?;:"'`()\[\]{}\-–—_/\\״׳،؟…]/g, ' ')
@@ -4420,7 +4714,7 @@ function incomeWordIn(sentence) {
   return '';
 }
 // The small tag under a spending entry: its category (the text already is the item).
-function itemTag(e, scope) { return e.item ? itemCategory(e.item, scope) : (e.cat || ''); }
+function itemTag(e, scope) { return entryCat(e, scope); }
 
 // ---- Several items in one sentence: "30 שקל סיליקון, 5 שקל מברשת, 100 שקל צבע לבתיה" ----
 // Every amount followed by "שקל" starts a new item. Returns [{ text, amount }] (two or more), or null.
@@ -5262,7 +5556,9 @@ function handlePersonalOnly(sentence, kind, msg) {
   segs.slice().reverse().forEach(sg => { // in reverse, so the first one said is on top of the list
     if (!spend) {
       const desc = incomeDesc(segs.length > 1 ? sg.text : sentence);
-      addPersonalEntry('income', sg.amount, desc, '', '');
+      const plainIn = withoutActions(sg.text);
+      const catIn = findCategoryWord(plainIn, 'personal') || findCategoryWord(plainIn, 'business');
+      addPersonalEntry('income', sg.amount, desc, '', catIn ? catIn.name : '');
       added.unshift({ amount: sg.amount.toFixed(2), what: desc });
       return;
     }
@@ -5297,6 +5593,11 @@ function handleHomeText(sentence, kind, msgEl) {
   // The words can come in any order. "קיבלתי" (with an amount or "שקל") always means money in,
   // "שילמתי" / "קניתי" means spending; otherwise the mic that was pressed decides.
   kind = sentenceAction(sentence) || kind;
+  // An income word (משכורת, בונוס, מתנה...) anywhere in the sentence makes it income, even from the spending mic.
+  if (incomeWordIn(sentence)) kind = 'income';
+  // A personal income word (משכורת, בונוס, קצבה...; not just "קיבלתי"/"הכנסה", which can be a customer's money)
+  // and no card named: straight to אישי as income.
+  if (personalShown() && GENERIC_INCOME.indexOf(incomeWordIn(sentence)) < 0 && incomeWordIn(sentence)) { handlePersonalOnly(sentence, 'income', msg); return; }
   // Several amounts with "שקל": each is its own line.
   const many = splitItems(sentence);
   if (many) { handleManyItems(sentence, kind, msg, many); return; }
@@ -5321,8 +5622,9 @@ function handleHomeText(sentence, kind, msgEl) {
   if (wantsPersonal(sentence)) {
     if (incomeWordIn(sentence)) { kind = 'income'; item = ''; } // משכורת, בונוס...: income
     item = kind === 'income' ? '' : (itemP ? itemP.name : item);
-    addPersonalEntry(kind, amount, kind === 'income' ? incomeDesc(sentence) : spendNote(sentence, item, null), item, item ? '' : (catP || catB || {}).name);
-    msg.textContent = T().addedTo + amount.toFixed(2) + ' - ' + (kind === 'income' ? T().personalInKind : T().personalOutKind) + (item ? ' · ' + item : '');
+    const desc = kind === 'income' ? incomeDesc(sentence) : spendNote(sentence, item, null);
+    addPersonalEntry(kind, amount, desc, item, item ? '' : ((catP || catB || {}).name || ''));
+    msg.textContent = T().addedTo + amount.toFixed(2) + ' - ' + (kind === 'income' ? T().personalInKind : T().personalOutKind) + (item || desc ? ' · ' + (item || desc) : '');
     return;
   }
   // Take the number, the item, the action and words like "שקל" away; the card's name is found in what is left.
@@ -5392,6 +5694,7 @@ async function boot() {
   businessSpend = loadBusiness();
   seedItems();
   splitItemSections();
+  dropDeletedCats(); // (categories deleted before this was fixed)
   loading.style.display = 'none';
   applyLang();
   closeApp(); // always start on the home screen with the small boxes

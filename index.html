@@ -348,6 +348,11 @@ body.compactBoxes .tile .rename, body.compactBoxes .tile .removeTile { width: 20
 .viewTabs { background: var(--bg); border-radius: 14px; padding: 4px; gap: 4px; }
 .viewTab { flex: 1; height: 36px; border: none; border-radius: 10px; background: transparent; color: var(--muted); font-size: 14px; }
 .viewTab.active { background: var(--line); color: var(--text); font-weight: 700; }
+/* "לפי קטגוריה" is a switch: on = outlined with a check, so it reads apart from the chosen period */
+.viewTab.catToggle.active { background: transparent; box-shadow: inset 0 0 0 2px var(--blueText); color: var(--blueText); }
+.viewTab.catToggle.active::before { content: '✓ '; }
+.periodRow.catGroup.open { background: var(--surface2); border-radius: 10px; }
+#personalList .periodRow.totalRow { background: var(--blueBg); color: var(--blueText); }
 #personalPage .viewTab.active { background: var(--blue); color: #fff; }
 .periodRow { border-bottom: 1px solid var(--rowLine); font-size: 15px; padding: 8px 6px; }
 .periodRow.head { background: var(--surface); color: var(--muted); font-weight: 500; font-size: 12px; }
@@ -785,7 +790,26 @@ html[dir=rtl] #editAmount { text-align: end; }
 .settingsBtn:hover { background: var(--surface2); }
 #settingsOverlay { display: none; position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(4px); z-index: 55; align-items: center; justify-content: center; }
 #settingsOverlay.show { display: flex; }
-.settingsDialog { width: min(360px, 92vw); overflow-y: auto; }
+.settingsDialog { width: min(380px, 94vw); max-height: 96vh; overflow-y: auto; padding: 14px 16px; gap: 0; }
+.settingsDialog .settingsHead { margin: 0 0 4px; font-size: 17px; }
+.setPage { display: none; flex-direction: column; }
+.setPage.show { display: flex; }
+.settingsDialog .switchRow { padding: 7px 0; gap: 12px; }
+.settingsDialog .switchRow + .switchRow { border-top: 1px solid var(--rowLine); }
+.settingsDialog .switchRow .switchText { gap: 1px; }
+.settingsDialog .switchRow .switchLabel { font-size: 15px; }
+.settingsDialog .switchRow .switchNote { font-size: 12px; line-height: 1.3; }
+.settingsDialog .switchTrack { width: 44px; height: 26px; }
+.settingsDialog .switchTrack::after { width: 20px; height: 20px; }
+.settingsDialog .switchRow input:checked + .switchTrack::after { transform: translateX(18px); }
+.setSections { display: flex; gap: 8px; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--line); }
+.setSectionBtn { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 58px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; line-height: 1.2; cursor: pointer; }
+.setSectionBtn .ico { width: 20px; height: 20px; color: var(--blueText); }
+#setShare .shareBox { border-top: none; margin-top: 0; padding-top: 4px; }
+#setBackup .backupMenu { display: grid; gap: 8px; padding-top: 4px; }
+#setBackup .backupMenu .fileBtn { width: 100%; }
+#setBackup .fileMsg:empty { display: none; }
+.settingsDialog .dialogButtons { margin-top: 10px; }
 /* שיתוף */
 .shareBox { display: flex; flex-direction: column; gap: 8px; padding: 12px 0 4px; border-top: 1px solid var(--line); margin-top: 4px; }
 .sharePhone { height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font-size: 16px; font-family: var(--num); }
@@ -848,7 +872,8 @@ html[dir=rtl] #editAmount { text-align: end; }
 <!-- Settings window -->
 <div id="settingsOverlay" onclick="closeSettings()">
   <div class="nameDialog settingsDialog" onclick="event.stopPropagation()">
-    <h3 data-t="settingsTitle"></h3>
+    <h3 class="settingsHead"><span id="settingsHeadText" data-t="settingsTitle"></span></h3>
+    <div class="setPage show" id="setMain">
     <label class="switchRow">
       <span class="switchText"><span class="switchLabel" data-t="hideHints"></span><span class="switchNote" data-t="hideHintsNote"></span></span>
       <input type="checkbox" id="hideHintsSwitch" role="switch" onchange="setHintsHidden(this.checked)">
@@ -879,9 +904,16 @@ html[dir=rtl] #editAmount { text-align: end; }
       <input type="checkbox" id="personalOnlySwitch" role="switch" onchange="setPersonalOnly(this.checked)">
       <span class="switchTrack" aria-hidden="true"></span>
     </label>
-    <!-- שיתוף: send all the data in a WhatsApp message (a link with the data inside) -->
+    <!-- Sections that open in place (so the main page fits on one screen) -->
+    <div class="setSections">
+      <button class="setSectionBtn" type="button" onclick="settingsSection('share')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4"/><path d="M15.4 6.5l-6.8 4"/></svg><span data-t="shareTitle"></span></button>
+      <button class="setSectionBtn scopeOnly itemsOpenBtn" type="button" onclick="const sc = settingsScope; closeSettings(); openItems(sc)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg><span data-t="itemsBtn"></span></button>
+      <button class="setSectionBtn scopeOnly" type="button" onclick="settingsSection('backup')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg><span data-t="bk"></span></button>
+    </div>
+    </div>
+    <div class="setPage" id="setShare">
     <div class="shareBox">
-      <span class="switchText"><span class="switchLabel" data-t="shareTitle"></span><span class="switchNote" data-t="shareNote"></span></span>
+      <span class="switchNote" data-t="shareNote"></span>
       <input type="tel" id="sharePhone" class="sharePhone" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" onchange="sharePhoneChanged()" onkeydown="if (event.key === 'Enter') sendByWhatsApp()">
       <div class="shareNumbers" id="shareNumbers"></div>
       <div class="shareBtns">
@@ -896,11 +928,9 @@ html[dir=rtl] #editAmount { text-align: end; }
       </div>
       <div class="fileMsg shareMsg" id="shareMsg"></div>
     </div>
-    <!-- Shown when Settings is opened from ניהול כספים -->
-    <div class="settingsTools" id="settingsTools">
-      <button class="fileBtn itemsOpenBtn" onclick="const sc = settingsScope; closeSettings(); openItems(sc)" data-t="itemsBtn"></button>
-      <button class="fileBtn" onclick="with(bm.style)display=display?'':'none'" data-t="bk"></button>
-      <div id="bm" class="backupMenu" style="display:none">
+    </div>
+    <div class="setPage" id="setBackup">
+      <div id="bm" class="backupMenu">
         <button class="fileBtn" onclick="saveBackupFile()" data-t="saveFile"></button>
         <button class="fileBtn load" onclick="document.getElementById('fileInput').click()" data-t="loadFile"></button>
         <button class="fileBtn" onclick="backupByEmail()" data-t="backupBtn"></button>
@@ -909,7 +939,7 @@ html[dir=rtl] #editAmount { text-align: end; }
       </div>
       <div class="fileMsg" id="fileMsg"></div>
     </div>
-    <div class="dialogButtons"><button class="cancelBtn" onclick="closeSettings()" data-t="closeBtn"></button></div>
+    <div class="dialogButtons"><button class="cancelBtn" id="settingsBackBtn" type="button" onclick="settingsSection(null)" data-t="settingsBack"></button><button class="cancelBtn" onclick="closeSettings()" data-t="closeBtn"></button></div>
   </div>
 </div>
 
@@ -946,7 +976,7 @@ html[dir=rtl] #editAmount { text-align: end; }
     <button id="perDayBtn" class="viewTab" onclick="setPersonalView('day')" data-t="daily"></button>
     <button id="perWeekBtn" class="viewTab active" onclick="setPersonalView('week')" data-t="weekly"></button>
     <button id="perMonthBtn" class="viewTab" onclick="setPersonalView('month')" data-t="monthly"></button>
-    <button id="perCatBtn" class="viewTab" onclick="setPersonalView('category')" data-t="byCategory"></button>
+    <button id="perCatBtn" class="viewTab catToggle" aria-pressed="false" onclick="setPersonalView('category')" data-t="byCategory"></button>
   </div>
   <div id="personalList"></div>
   </div>
@@ -977,7 +1007,7 @@ html[dir=rtl] #editAmount { text-align: end; }
       <button id="jobWeekBtn" class="viewTab active" onclick="setJobView('week')" data-t="weekly"></button>
       <button id="jobMonthBtn" class="viewTab" onclick="setJobView('month')" data-t="monthly"></button>
       <button id="jobNameBtn" class="viewTab" onclick="setJobView('name')" data-t="byName"></button>
-      <button id="jobCatBtn" class="viewTab" onclick="setJobView('category')" data-t="byCategory"></button>
+      <button id="jobCatBtn" class="viewTab catToggle" aria-pressed="false" onclick="setJobView('category')" data-t="byCategory"></button>
     </div>
     <div class="summaryList" id="jobSummaryList"></div>
   </div>
@@ -1171,7 +1201,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 48;
+const APP_VERSION = 49;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -1917,6 +1947,7 @@ const TEXT = {
     noCat: 'ללא קטגוריה',
     noItem: 'ללא פריט',
     category: 'קטגוריה',
+    settingsBack: 'חזרה',
     colItem: 'פריט',
     colAmount: 'סכום',
     colDesc: 'תיאור',
@@ -2168,6 +2199,7 @@ const TEXT = {
     noCat: 'No category',
     noItem: 'No item',
     category: 'Category',
+    settingsBack: 'Back',
     colItem: 'Item',
     colAmount: 'Amount',
     colDesc: 'Description',
@@ -2458,7 +2490,8 @@ function vatOf(income) { return income * VAT_RATE / (1 + VAT_RATE); }
 let settingsScope = null;
 function openSettings(scope) {
   settingsScope = scope === 'personal' || scope === 'business' ? scope : null;
-  document.getElementById('settingsTools').style.display = settingsScope ? '' : 'none';
+  document.querySelectorAll('.setSectionBtn.scopeOnly').forEach(b => { b.style.display = settingsScope ? '' : 'none'; });
+  settingsSection(null);
   document.getElementById('hideHintsSwitch').checked = hintsHidden();
   document.getElementById('lightThemeSwitch').checked = currentTheme() === 'light';
   document.getElementById('shareMsg').textContent = '';
@@ -2468,6 +2501,16 @@ function openSettings(scope) {
   prepareShareLink(); // ready before the press
   document.getElementById('settingsOverlay').classList.add('show');
   document.getElementById('hideHintsSwitch').focus();
+}
+// Settings: the main page (the switches) or one section (שיתוף / גיבוי) in its place, with "חזרה".
+function settingsSection(which) {
+  const t = T();
+  const pages = { share: 'setShare', backup: 'setBackup' };
+  document.getElementById('setMain').classList.toggle('show', !which);
+  Object.keys(pages).forEach(k => document.getElementById(pages[k]).classList.toggle('show', which === k));
+  document.getElementById('settingsBackBtn').style.display = which ? '' : 'none';
+  document.getElementById('settingsHeadText').textContent = which === 'share' ? t.shareTitle : which === 'backup' ? t.bk : t.settingsTitle;
+  if (which === 'share') prepareShareLink();
 }
 function closeSettings() { document.getElementById('settingsOverlay').classList.remove('show'); }
 // The gear shows only on the first page (the back button uses that corner on the other pages).
@@ -2483,8 +2526,17 @@ let jobView = 'week';
 const openSummaryRows = new Set(); // names clicked open in the job summary ("view|period|box")
 const periodFolds = new Map();      // date bars opened or closed by a click ("view|period" -> open)
 let personalView = 'week';
-function setJobView(v) { jobView = v; renderSummaries(); }
-function setPersonalView(v) { personalView = v; renderPersonalPage(); }
+// "לפי קטגוריה" is a switch of its own: it stays on while יומי / שבועי / חודשי change, a second tap turns it off.
+let jobByCat = false, personalByCat = false;
+function setJobView(v) {
+  if (v === 'category') { jobByCat = !jobByCat; if (jobByCat && jobView === 'name') jobView = 'week'; }
+  else { jobView = v; if (v === 'name') jobByCat = false; } // "לפי שם" has no periods
+  renderSummaries();
+}
+function setPersonalView(v) {
+  if (v === 'category') personalByCat = !personalByCat; else personalView = v;
+  renderPersonalPage();
+}
 
 // ---- Personal: amounts said with "אישי" (or "personal") on the red and green mics ----
 // The speech service sometimes writes "אישי" in Arabic or English letters, so those spellings count too.
@@ -3353,54 +3405,67 @@ async function renameItem(oldName, scope) {
   renderHome();
 }
 
-// Spending grouped by category, and by item inside each category. Used by both summaries.
-function renderCategoryBreakdown(box, entries, foldPrefix, redraw, emptyText, scope) {
+// "לפי קטגוריה" (an on/off switch next to יומי / שבועי / חודשי): each period of the chosen view, grouped by
+// category. Entries with no category are grouped under their own name (no "no category" group).
+// A tap on a group opens its entries in that period: date, item, amount.
+// o: { prefix, redraw, scope, emptyText, nameOf(e), extraOf(e), sign(e), onSave, periodSum }
+function renderPeriodCategories(box, entries, view, o) {
   const t = T();
-  if (!entries.length) { box.appendChild(cell(emptyText, 'savedTitle')); return; }
-  const cats = {};
-  const loose = {}; // entries with no category: each under its own name (no "no category" group)
-  let grand = 0;
-  entries.forEach(e => {
-    const cat = entryCat(e, scope);
-    const name = e.item || (scope === 'personal' ? personalDesc(e) : shownNote(e)) || e.cat || t.noItem;
-    if (cat) {
-      const c = cats[cat] = cats[cat] || { total: 0, items: {} };
-      c.items[name] = (c.items[name] || 0) + e.amount;
-      c.total += e.amount;
-    } else loose[name] = (loose[name] || 0) + e.amount;
-    grand += e.amount;
-  });
-  const head = document.createElement('div');
-  head.className = 'periodRow head catRow';
-  head.append(cell(t.colItem), cell(t.colAmount));
-  box.appendChild(head);
-  Object.keys(cats).sort((a, b) => cats[b].total - cats[a].total).forEach(cat => {
-    const foldKey = foldPrefix + '|cat|' + cat;
-    const open = periodFolds.has(foldKey) ? periodFolds.get(foldKey) : true;
+  const periods = {};
+  entries.forEach(e => { const d = entryDate(e); if (!d) return; const k = periodKey(d, view); (periods[k] = periods[k] || []).push(e); });
+  const keys = Object.keys(periods).sort().reverse();
+  if (!keys.length) { box.appendChild(cell(o.emptyText, 'savedTitle')); return; }
+  keys.forEach((k, idx) => {
+    const list = periods[k];
+    const sum = list.reduce((s, e) => s + e.amount, 0);
+    const pKey = o.prefix + '|cat|' + view + '|' + k;
+    const open = periodFolds.has(pKey) ? periodFolds.get(pKey) : idx === 0; // only the newest is open at first
     const title = document.createElement('div');
     title.className = 'periodTitle foldTitle';
-    title.append(cell((open ? '▾ ' : '▸ ') + cat), cell(cats[cat].total.toFixed(2), 'foldSum'));
-    title.onclick = () => { periodFolds.set(foldKey, !open); redraw(); };
+    title.append(cell((open ? '▾ ' : '▸ ') + periodLabel(k, view)));
+    if (o.periodSum) title.appendChild(cell(sum.toFixed(2), 'foldSum'));
+    title.onclick = () => { periodFolds.set(pKey, !open); o.redraw(); };
     box.appendChild(title);
     if (!open) return;
-    const items = cats[cat].items;
-    Object.keys(items).sort((a, b) => items[b] - items[a]).forEach(name => {
-      const row = document.createElement('div');
-      row.className = 'periodRow catRow';
-      row.append(cell(name, 'period'), cell(items[name].toFixed(2)));
-      box.appendChild(row);
+    const head = document.createElement('div');
+    head.className = 'periodRow head catRow';
+    head.append(cell(t.category), cell(t.colAmount));
+    box.appendChild(head);
+    const groups = {};
+    list.forEach(e => {
+      const cat = entryCat(e, o.scope);
+      const name = cat || o.nameOf(e) || e.cat || t.noItem;
+      const g = groups[name] = groups[name] || { cat: !!cat, total: 0, items: [] };
+      g.total += e.amount;
+      g.items.push(e);
     });
+    Object.keys(groups).sort((a, b) => groups[b].total - groups[a].total).forEach(name => {
+      const g = groups[name];
+      const gKey = pKey + '|' + name;
+      const gOpen = periodFolds.get(gKey) === true;
+      const row = document.createElement('div');
+      row.className = 'periodRow catRow clickRow catGroup' + (g.cat ? '' : ' looseRow') + (gOpen ? ' open' : '');
+      row.append(cell((gOpen ? '▾ ' : '▸ ') + name + ' (' + g.items.length + ')', 'period'), cell(g.total.toFixed(2)));
+      row.onclick = () => { periodFolds.set(gKey, !gOpen); o.redraw(); };
+      box.appendChild(row);
+      if (!gOpen) return;
+      const detail = document.createElement('div');
+      detail.className = 'periodDetail';
+      g.items.slice().sort((a, b) => (b.day || '').localeCompare(a.day || '')).forEach(e => {
+        const line = document.createElement('div');
+        line.className = 'detailLine';
+        const extra = o.extraOf ? o.extraOf(e) : '';
+        line.append(cell(e.date || ''), cell((o.nameOf(e) || e.cat || t.noItem) + (extra ? ' · ' + extra : '')), cell(o.sign(e) + e.amount.toFixed(2), 'detailAmount'));
+        if (o.onSave) editOnTap(line, e, o.onSave, o.scope);
+        detail.appendChild(line);
+      });
+      box.appendChild(detail);
+    });
+    const total = document.createElement('div');
+    total.className = 'periodRow catRow totalRow';
+    total.append(cell(t.totalLabel, 'period'), cell(sum.toFixed(2)));
+    box.appendChild(total);
   });
-  Object.keys(loose).sort((a, b) => loose[b] - loose[a]).forEach(name => {
-    const row = document.createElement('div');
-    row.className = 'periodRow catRow looseRow';
-    row.append(cell(name, 'period'), cell(loose[name].toFixed(2)));
-    box.appendChild(row);
-  });
-  const total = document.createElement('div');
-  total.className = 'periodRow catRow totalRow';
-  total.append(cell(t.totalLabel, 'period'), cell(grand.toFixed(2)));
-  box.appendChild(total);
 }
 function openPersonalPage() {
   resetPageState(); // leaving the first page
@@ -3424,7 +3489,8 @@ function renderPersonalPage() {
   document.getElementById('perDayBtn').classList.toggle('active', personalView === 'day');
   document.getElementById('perWeekBtn').classList.toggle('active', personalView === 'week');
   document.getElementById('perMonthBtn').classList.toggle('active', personalView === 'month');
-  document.getElementById('perCatBtn').classList.toggle('active', personalView === 'category');
+  document.getElementById('perCatBtn').classList.toggle('active', personalByCat);
+  document.getElementById('perCatBtn').setAttribute('aria-pressed', personalByCat ? 'true' : 'false');
   const sum = list => {
     const s = { income: 0, out: 0 };
     list.forEach(p => { if (p.kind === 'income') s.income += p.amount; else s.out += p.amount; });
@@ -3476,8 +3542,11 @@ function renderPersonalPage() {
   if (personal.length === 0) { box.appendChild(cell(hintsHidden() ? (isIn ? t.noPersonalIn : t.noPersonal) : t.personalEmpty, 'savedTitle')); return; }
   if (shown.length === 0) { box.appendChild(cell(isIn ? t.noPersonalIn : t.noPersonal, 'savedTitle')); return; }
   // By category: how much went on each category (חשמל, אוכל...) or came from each (משכורת...).
-  if (personalView === 'category') {
-    renderCategoryBreakdown(box, shown, 'personal|' + personalOpen, renderPersonalPage, isIn ? t.noPersonalIn : t.noPersonal, 'personal');
+  if (personalByCat) {
+    renderPeriodCategories(box, shown, personalView, {
+      prefix: 'personal|' + personalOpen, redraw: renderPersonalPage, scope: 'personal', emptyText: isIn ? t.noPersonalIn : t.noPersonal,
+      nameOf: personalDesc, sign: e => (e.kind === 'income' ? '+' : '-'), onSave: () => { savePersonal(); renderPersonalPage(); }
+    });
     return;
   }
   const periods = {};
@@ -3863,14 +3932,19 @@ function renderSummaries() {
   document.getElementById('jobWeekBtn').classList.toggle('active', jobView === 'week');
   document.getElementById('jobMonthBtn').classList.toggle('active', jobView === 'month');
   document.getElementById('jobNameBtn').classList.toggle('active', jobView === 'name');
-  document.getElementById('jobCatBtn').classList.toggle('active', jobView === 'category');
-  // By category: the job spending of every card, by category and item (the customers' list).
-  if (jobView === 'category') {
+  document.getElementById('jobCatBtn').classList.toggle('active', jobByCat);
+  document.getElementById('jobCatBtn').setAttribute('aria-pressed', jobByCat ? 'true' : 'false');
+  // By category: the job spending of every card in each period, by category (the customers' list).
+  if (jobByCat) {
     const list = document.getElementById('jobSummaryList');
     list.innerHTML = '';
-    const spent = [];
-    boxes.forEach(b => (b.entries || []).forEach(e => { if (e.kind === 'job') spent.push(e); }));
-    renderCategoryBreakdown(list, spent, 'job', renderSummaries, t.noPeriods, 'business');
+    const spent = [], boxOf = new Map();
+    boxes.forEach((b, i) => (b.entries || []).forEach(e => { if (e.kind === 'job') { spent.push(e); boxOf.set(e, { b: b, i: i }); } }));
+    renderPeriodCategories(list, spent, jobView, {
+      prefix: 'job', redraw: renderSummaries, scope: 'business', emptyText: t.noPeriods, periodSum: true,
+      nameOf: e => withoutCardName(shownNote(e), boxOf.get(e).b), extraOf: e => boxLabel(boxOf.get(e).b, boxOf.get(e).i),
+      sign: () => '-', onSave: () => { saveBoxes(); renderHome(); renderSummaries(); }
+    });
     return;
   }
   // (the personal spending summary was removed)
@@ -5270,8 +5344,10 @@ function resetPageState() {
   openSummaryRows.clear();
   jobView = 'week';
   personalView = 'week';
+  jobByCat = false;
+  personalByCat = false;
   personalOpen = null; // the personal page opens with only its three cards
-  document.getElementById('bm').style.display = 'none';
+  settingsSection(null);
   document.getElementById('fileMsg').textContent = '';
   document.getElementById('homeMicMsg').textContent = '';
   // Inside a card: the typed number, the last message, and "הוצאות עבודה" closed again

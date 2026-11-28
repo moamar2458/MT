@@ -600,6 +600,8 @@ html[dir=ltr] .jobBody .total { text-align: start; }
 body:not(.vatOn) .vatOnly { display: none !important; }
 body.pctOff .tenBar { display: none !important; }
 body.noPersonal #personalBtn { display: none !important; }
+/* אישי בלבד: on the first page only the two mics and the אישי button */
+body.personalOnly #startPurple, body.personalOnly #enterBtn { display: none !important; }
 .vatBar { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 16px; margin: 8px 0 4px; background: var(--blueBg); border: 1px solid var(--blueLine); }
 .vatBar h3 { margin: 0; font-size: 13px; color: var(--blueText); text-align: start; }
 .vatBar .amount { font-family: var(--num); font-size: 24px; font-weight: 700; color: var(--blueText); direction: ltr; white-space: nowrap; }
@@ -773,6 +775,11 @@ html[dir=rtl] #editAmount { text-align: end; }
     <label class="switchRow">
       <span class="switchText"><span class="switchLabel" data-t="personalSwitch"></span><span class="switchNote" data-t="personalSwitchNote"></span></span>
       <input type="checkbox" id="personalSwitch" role="switch" onchange="setPersonalShown(this.checked)">
+      <span class="switchTrack" aria-hidden="true"></span>
+    </label>
+    <label class="switchRow">
+      <span class="switchText"><span class="switchLabel" data-t="personalOnlySwitch"></span><span class="switchNote" data-t="personalOnlySwitchNote"></span></span>
+      <input type="checkbox" id="personalOnlySwitch" role="switch" onchange="setPersonalOnly(this.checked)">
       <span class="switchTrack" aria-hidden="true"></span>
     </label>
     <!-- Shown when Settings is opened from ניהול כספים -->
@@ -1033,9 +1040,9 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 38;
+const APP_VERSION = 39;
 const LS_MEM = {};
-const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal'];
+const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
 let cloud = null;                        // database references, or null when there is no database
 const written = { meta: null, boxes: {}, personal: null }; // what the database holds (as JSON text)
@@ -1461,6 +1468,7 @@ const TEXT = {
     newCardBtn: '+ כרטיס חדש',
     newCardAdded: 'נפתח כרטיס חדש: ',
     startHint: 'אדום וירוק: אמרו סכום, שם ומה קניתם, למשל "דוד 50 שקל צבע", או סכום ו"אישי". הוצאה של העסק: הוסיפו "לעסק", למשל "50 שקל צבע לעסק". סגול: אמרו שם לכרטיס חדש. לחיצה נוספת על המיקרופון עוצרת את ההקלטה.',
+    startHintPersonal: 'אדום: הוצאה אישית. ירוק: הכנסה אישית. אמרו סכום ומה זה, למשל "50 שקל אוכל". לחיצה נוספת על המיקרופון עוצרת את ההקלטה.',
     syncError: 'השמירה לא הצליחה. בדקו את החיבור לאינטרנט, מנסה שוב...',
     loadError: 'לא הצלחתי לטעון את הנתונים. בדקו את החיבור לאינטרנט.',
     stopping: 'עוצר...',
@@ -1515,6 +1523,8 @@ const TEXT = {
     pctSwitchNote: 'תיבת המעשרות (אחוז מההכנסה אחרי הוצאות עבודה) בכרטיס לקוח',
     personalSwitch: 'אישי',
     personalSwitchNote: 'כבוי = בלי כפתור אישי ובלי רישום לאישי. מה שכבר נשמר נשאר',
+    personalOnlySwitch: 'אישי בלבד',
+    personalOnlySwitchNote: 'דלוק = בדף הראשון רק שני המיקרופונים וכפתור אישי. הכנסות והוצאות נרשמות לאישי',
     vatCardLabel: 'מע"מ 18% (כלול בכסף שנכנס)',
     vatMonthLabel: 'מע"מ 18% החודש (כלול בהכנסות)',
     incomeTaxTitle: 'מס הכנסה',
@@ -1677,6 +1687,7 @@ const TEXT = {
     newCardBtn: '+ New card',
     newCardAdded: 'New card opened: ',
     startHint: 'Red and green: say an amount, a name and what you bought, for example "David 50 shekel paint", or an amount and "personal". Business spending: add "business", for example "50 shekel paint business". Purple: say a name for a new card. Press the mic again to stop recording.',
+    startHintPersonal: 'Red: personal spending. Green: personal income. Say an amount and what it is, for example "50 shekel food". Press the mic again to stop recording.',
     syncError: 'Saving did not work. Check your internet connection, trying again...',
     loadError: 'Could not load your data. Check your internet connection.',
     stopping: 'Stopping...',
@@ -1731,6 +1742,8 @@ const TEXT = {
     pctSwitchNote: 'The tithes box (a % of income after job costs) in a customer card',
     personalSwitch: 'Personal',
     personalSwitchNote: 'Off = no Personal button and nothing goes to Personal. What is saved stays',
+    personalOnlySwitch: 'Personal only',
+    personalOnlySwitchNote: 'On = the first page has only the two mics and the Personal button. Income and spending go to Personal',
     vatCardLabel: 'VAT 18% (included in money in)',
     vatMonthLabel: 'VAT 18% this month (included in income)',
     incomeTaxTitle: 'Income tax',
@@ -1872,10 +1885,13 @@ function toggleLang() {
 
 // ---- Settings: hide the instruction texts (the ones that tell you what to say) ----
 // Saved as money_hide_hints ('1' = hidden), with the other settings, so it stays after a reload.
-const HINT_KEYS = ['startHint', 'sayItemHint', 'personalEmpty', 'templateHint', 'pickSayHint', 'descSayHint', 'cardSayHint', 'yesNoHint'];
+const HINT_KEYS = ['startHint', 'startHintPersonal', 'sayItemHint', 'personalEmpty', 'templateHint', 'pickSayHint', 'descSayHint', 'cardSayHint', 'yesNoHint'];
 function hintsHidden() { return LS.getItem('money_hide_hints') === '1'; }
 // An instruction text, or nothing when instructions are hidden.
-function hint(key) { return hintsHidden() ? '' : T()[key]; }
+function hint(key) {
+  if (key === 'startHint' && personalOnly()) key = 'startHintPersonal'; // אישי בלבד: no cards, no business
+  return hintsHidden() ? '' : T()[key];
+}
 function isHintText(text) { return HINT_KEYS.some(k => text === TEXT.he[k] || text === TEXT.en[k]); }
 function setHintsHidden(hidden) {
   LS.setItem('money_hide_hints', hidden ? '1' : '0');
@@ -1914,15 +1930,31 @@ function setPctShown(on) { LS.setItem('money_show_pct', on ? '1' : '0'); applyBu
 // אישי on or off (on unless turned off). Off: no "אישי" button, no "אישי" answer in the questions, and voice
 // entries are not sent to אישי. What is already saved in אישי stays, and comes back when it is turned on.
 function personalShown() { return LS.getItem('money_show_personal') !== '0'; }
-function setPersonalShown(on) { LS.setItem('money_show_personal', on ? '1' : '0'); applyBusinessSettings(); }
+function setPersonalShown(on) {
+  LS.setItem('money_show_personal', on ? '1' : '0');
+  if (!on) LS.setItem('money_personal_only', '0'); // business only and personal only can't both be on
+  applyBusinessSettings();
+}
+// אישי בלבד (off unless turned on): the first page shows only the two mics and the אישי button,
+// and everything said on them goes to אישי. Turning it on turns אישי back on (no business-only mode).
+function personalOnly() { return LS.getItem('money_personal_only') === '1'; }
+function setPersonalOnly(on) {
+  LS.setItem('money_personal_only', on ? '1' : '0');
+  if (on) LS.setItem('money_show_personal', '1');
+  applyBusinessSettings();
+}
 function wantsPersonal(text) { return personalShown() && saysPersonal(text); }
 function applyBusinessSettings() {
   document.body.classList.toggle('vatOn', vatOn());
   document.body.classList.toggle('pctOff', !pctShown());
   document.body.classList.toggle('noPersonal', !personalShown());
+  document.body.classList.toggle('personalOnly', personalOnly());
   document.getElementById('vatSwitch').checked = vatOn();
   document.getElementById('pctSwitch').checked = pctShown();
   document.getElementById('personalSwitch').checked = personalShown();
+  document.getElementById('personalOnlySwitch').checked = personalOnly();
+  const startMsgEl = document.getElementById('startMsg');
+  if (startMsgEl.textContent === '' || isHintText(startMsgEl.textContent)) startMsgEl.textContent = hint('startHint');
   if (booted) { renderSummaries(); if (currentId) render(); }
 }
 // The VAT inside money received (amounts are recorded as received, VAT included): amount × 18 / 118.
@@ -4682,11 +4714,36 @@ function chooseTarget(sentence, amount, kind, msg, item) {
   showPick(t.pickWhere(sentence, amount.toFixed(2), kindText), options, () => { msg.textContent = t.heardWord + ' "' + sentence + '"'; });
 }
 
+// אישי בלבד: every amount said goes to אישי (the green mic as income, the red one as spending,
+// unless "קיבלתי" / "שילמתי" says otherwise). Several amounts with "שקל" are each their own line.
+function handlePersonalOnly(sentence, kind, msg) {
+  const t = T();
+  const first = findAmount(sentence);
+  if (first === null) { msg.textContent = t.heardWord + ' "' + sentence + '"'; return; }
+  kind = sentenceAction(sentence) || kind;
+  const spend = kind !== 'income';
+  const segs = splitItems(sentence) || [{ text: sentence, amount: first }];
+  const added = [];
+  segs.slice().reverse().forEach(sg => { // in reverse, so the first one said is on top of the list
+    const plain = withoutActions(sg.text);
+    const itemP = findItem(plain, 'personal'), itemB = findItem(plain, 'business');
+    const catP = findCategoryWord(plain, 'personal'), catB = findCategoryWord(plain, 'business');
+    const item = spend ? ((itemP || itemB || {}).name || '') : '';
+    const cat = item ? '' : ((catP || catB || {}).name || (spend ? '' : itemCategory((itemP || {}).name || '', 'personal')) || '');
+    addPersonalEntry(kind, sg.amount, spend ? spendNote(sg.text, item, null) : '', item, cat);
+    added.unshift({ amount: sg.amount.toFixed(2), what: item || cat });
+  });
+  const kindText = spend ? t.personalOutKind : t.personalInKind;
+  if (added.length > 1) msg.textContent = t.addedMany.replace('{n}', added.length) + added.map(x => x.amount + (x.what ? ' ' + x.what : '')).join(', ') + ' (' + kindText + ')';
+  else msg.textContent = t.addedTo + added[0].amount + ' - ' + kindText + (added[0].what ? ' · ' + added[0].what : '');
+}
+
 // kind: 'job' (home mic and red start mic) or 'income' (green start mic).
 function handleHomeText(sentence, kind, msgEl) {
   kind = kind || 'job';
   const msg = msgEl || document.getElementById('homeMicMsg');
   sentence = (sentence || '').trim();
+  if (personalOnly()) { handlePersonalOnly(sentence, kind, msg); return; }
   // 1. A card's name (with or without ל / מ / ב / ש) chooses the card and is taken out; 2-3. the rest is read.
   // ("אישי" / "לעסק" in the sentence still send it there.)
   const named = sentence ? findNamedCard(sentence) : null;

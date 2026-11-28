@@ -1,0 +1,16 @@
+rules_version = '2';
+// Money tracker sharing: each family's data lives at /families/{fid}, where fid is the SHA-256
+// fingerprint of the family code (64 hex characters). Only signed-in app users (anonymous sign-in)
+// can reach it, and only by knowing the code: listing the families is not allowed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /families/{fid} {
+      allow get, create, update: if request.auth != null && fid.matches('^[0-9a-f]{64}$');
+      match /{part}/{id} {
+        allow read, write: if request.auth != null
+          && fid.matches('^[0-9a-f]{64}$')
+          && part in ['boxes', 'personal', 'business'];
+      }
+    }
+  }
+}

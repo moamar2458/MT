@@ -693,6 +693,12 @@ html[dir=rtl] #editAmount { text-align: end; }
 #personalPage .perTools .itemsOpenBtn { display: inline-block; margin: 0; }
 .tplOpenBtn { color: var(--blueText); border-color: var(--blueLine); background: var(--blueBg); }
 .perMsg { display: block; text-align: center; margin: 4px 0 20px; }
+/* אישי: the mic next to the title */
+.perHead { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.perMic { width: 40px; height: 40px; border-radius: 13px; }
+.perMic .ico { width: 22px; height: 22px; }
+.perMicMsg { display: block; text-align: center; margin: -4px 0 10px; }
+.perMicMsg:empty { display: none; }
 /* The category template window */
 #tplOverlay { display: none; position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(4px); z-index: 55; align-items: center; justify-content: center; }
 #tplOverlay.show { display: flex; }
@@ -809,7 +815,8 @@ html[dir=rtl] #editAmount { text-align: end; }
   <div class="versionTag" id="versionStart"></div></div>
 <!-- Personal page: what was said with "אישי" on the red and green mics -->
 <div id="personalPage" style="display:none">
-  <h1 data-t="personalPageTitle"></h1>
+  <h1 class="perHead"><span data-t="personalPageTitle"></span><button class="bizHeadBtn bizMic perMic" id="perMicBtn" type="button" onclick="listenPersonal()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></button></h1>
+  <div class="homeMicMsg perMicMsg" id="perMicMsg"></div>
   <div class="cards" id="personalCards"></div>
   <!-- Closed when the page opens. "נכנס" opens the income, "יצא" opens the spending. -->
   <div id="personalSection" style="display:none">
@@ -1040,7 +1047,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 39;
+const APP_VERSION = 40;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -1536,6 +1543,7 @@ const TEXT = {
     taxNetPatur: 'עוסק פטור: הסכומים כמו שהם (כולל מע"מ)',
     addBizSpend: 'הוספת הוצאה של העסק',
     sayBizSpend: 'אמרו הוצאה של העסק, למשל "200 דלק"',
+    sayPersonal: 'אמרו הוצאה, למשל "50 שקל אוכל", או הכנסה עם "קיבלתי", למשל "קיבלתי 3000 משכורת"',
     bizTypeAmount: 'לא שמעתי סכום. הקלידו את הסכום בתיבה.',
     taxBefore: 'מס לפי המדרגות',
     creditPoints: 'נקודות זיכוי',
@@ -1755,6 +1763,7 @@ const TEXT = {
     taxNetPatur: 'Exempt dealer: amounts as they are (VAT included)',
     addBizSpend: 'Add a business expense',
     sayBizSpend: 'Say a business expense, for example "200 fuel"',
+    sayPersonal: 'Say spending, for example "50 shekel food", or income with "received", for example "received 3000 salary"',
     bizTypeAmount: 'I did not hear an amount. Type it in the box.',
     taxBefore: 'Tax by the brackets',
     creditPoints: 'Credit points',
@@ -1860,6 +1869,8 @@ function applyLang() {
   document.getElementById('bizAddBtn').title = t.addBizSpend;
   document.getElementById('bizAddBtn').setAttribute('aria-label', t.addBizSpend);
   document.getElementById('bizMicBtn').title = t.sayBizSpend;
+  document.getElementById('perMicBtn').title = t.sayPersonal;
+  document.getElementById('perMicBtn').setAttribute('aria-label', t.sayPersonal);
   document.getElementById('bizMicBtn').setAttribute('aria-label', t.sayBizSpend);
   document.getElementById('jobAddBtn').setAttribute('aria-label', t.addJobSpend);
   document.getElementById('perGear').title = t.settingsBtn;
@@ -2008,6 +2019,15 @@ function loadBusiness() {
   try { const l = JSON.parse(LS.getItem('money_business') || '[]'); return Array.isArray(l) ? l.filter(x => x && typeof x.amount === 'number') : []; } catch (e) { return []; }
 }
 function saveBusiness() { LS.setItem('money_business', JSON.stringify(businessSpend)); }
+// ---- אישי: the mic next to the title. Spending unless "קיבלתי" says it is income; always goes to אישי ----
+function listenPersonal() {
+  const msg = document.getElementById('perMicMsg');
+  startVoice(document.getElementById('perMicBtn'), msg, text => {
+    text = String(text || '').trim();
+    if (!text) { msg.textContent = T().cantHear; return; }
+    handlePersonalOnly(text, 'job', msg);
+  });
+}
 // ---- עסק line: the mic (say "200 דלק", or several: "200 שקל דלק 50 שקל חניה") and + (type it) ----
 function openBusinessPanel() { if (openPanel !== 'business') { openPanel = 'business'; applyPanels(); } }
 function listenBusiness() {
@@ -4482,6 +4502,7 @@ function resetPageState() {
   closeEntryEditor();
   closeInlineEdits();
   document.getElementById('perMsg').textContent = '';
+  document.getElementById('perMicMsg').textContent = '';
   closeSettings();
   // ניהול כספים: the summary and history panels, their folded lists, and the backup menu
   openPanel = null;

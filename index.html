@@ -684,7 +684,20 @@ body.personalOnly #startPurple, body.personalOnly #enterBtn { display: none !imp
 /* The "כסף שנכנס" total opens and closes the income list under it */
 #listIncome.collapsed { display: none; }
 #incomeToggle { cursor: pointer; }
-#incomeToggle:hover { background: var(--surface2); }
+#incomeToggle:hover { background-color: var(--surface2); }
+/* Job price: the box is a bar that fills with green from the right (Hebrew) / left (English) */
+:root { --priceFill: rgba(52, 211, 153, 0.26); }
+html[data-theme="light"] { --priceFill: rgba(16, 185, 129, 0.22); }
+#incomeToggle.hasPrice { background-image: linear-gradient(to left, var(--priceFill) 0, var(--priceFill) var(--paid, 0%), transparent var(--paid, 0%)); }
+html[dir=ltr] #incomeToggle.hasPrice { background-image: linear-gradient(to right, var(--priceFill) 0, var(--priceFill) var(--paid, 0%), transparent var(--paid, 0%)); }
+#incomeToggle.paidFull { border-color: var(--green); }
+.priceStatus { display: flex; flex-direction: column; gap: 1px; }
+.priceStatus:empty { display: none; }
+.priceMain { font-size: 14px; font-weight: 700; color: var(--greenText); }
+.priceSub { font-size: 13px; color: var(--soft); }
+.jobPrice { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--muted); cursor: text; }
+.jobPrice input { width: 96px; height: 30px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-family: var(--num); font-size: 15px; direction: ltr; text-align: end; }
+.jobPrice input.bad { border-color: var(--red); }
 #incomeToggle h3::after { content: ' \25BE'; }
 #incomeToggle.open h3::after { content: ' \25B4'; }
 /* Editing inside the tapped row: the row's own content steps aside for its amount and text */
@@ -1184,10 +1197,13 @@ html[dir=rtl] #editAmount { text-align: end; }
       <h2 class="income" data-t="incomeTitle"></h2>
       <!-- Money in: its card, then the list -->
       <div class="cards">
-        <div class="card moneyInCard" id="incomeToggle" role="button" tabindex="0" aria-expanded="false" onclick="if (!event.target.closest('.addIncome')) toggleIncomeList()" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); toggleIncomeList(); }">
+        <div class="card moneyInCard" id="incomeToggle" role="button" tabindex="0" aria-expanded="false" onclick="if (!event.target.closest('.addIncome, .jobPrice')) toggleIncomeList()" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); toggleIncomeList(); }">
           <button class="addIncome" onclick="addIncome()" data-t-title="addPlaceholder">+</button>
           <h3 data-t="moneyIn"></h3>
           <div class="total income" id="tIncome">0.00</div>
+          <!-- Job price: the box fills with green as the money in adds up -->
+          <div class="priceStatus" id="priceStatus"></div>
+          <label class="jobPrice"><span data-t="jobPrice"></span><input type="text" id="jobPriceBox" inputmode="decimal" autocomplete="off" maxlength="12" onchange="saveJobPrice(this.value)" onkeydown="if (event.key === 'Enter') this.blur()"></label>
         </div>
       </div>
       <ul id="listIncome" class="entryList collapsed"></ul><!-- closed until the total above is tapped -->
@@ -1238,7 +1254,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 50;
+const APP_VERSION = 51;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -2301,6 +2317,11 @@ const TEXT = {
     pickDescCard: heardText => 'שמעתי: "' + heardText + '"\nבלי סכום, אז זה תיאור עבודה. לאיזה כרטיס?',
     addJobSpend: 'הוספת הוצאת עבודה',
     jobDescPh: 'תיאור העבודה, למשל: צביעת דירה 3 חדרים',
+    jobPrice: 'מחיר עבודה',
+    paidOf: (paid, price) => 'שולם ' + paid + ' מתוך ' + price + ' ₪',
+    paidLeft: left => 'נשאר ' + left + ' ₪',
+    paidFull: 'שולם במלואו ✓',
+    paidExtra: extra => 'שולם יותר: ' + extra + ' ₪',
     addItemBtn: 'הוספת פריט',
     addItemTitle: 'הוספת פריט',
     addItemAsk: '"{x}" לא נמצא ברשימת הפריטים. להוסיף אותו לרשימה?',
@@ -2575,6 +2596,11 @@ const TEXT = {
     pickDescCard: heardText => 'I heard: "' + heardText + '"\nNo amount, so it is a job description. For which card?',
     addJobSpend: 'Add a job expense',
     jobDescPh: 'What the job is, for example: painting a 3-room flat',
+    jobPrice: 'Job price',
+    paidOf: (paid, price) => 'Paid ' + paid + ' of ' + price + ' ₪',
+    paidLeft: left => 'Left ' + left + ' ₪',
+    paidFull: 'Paid in full ✓',
+    paidExtra: extra => 'Paid extra: ' + extra + ' ₪',
     addItemBtn: 'Add an item',
     addItemTitle: 'Add an item',
     addItemAsk: '"{x}" is not in the items list. Add it to the list?',
@@ -4821,6 +4847,7 @@ function render() {
     (e.kind === 'job' ? listJob : listIncome).appendChild(makeRow(e, i));
   });
   document.getElementById('tIncome').textContent = totals.income.toFixed(2);
+  showJobPrice(box, totals.income);
   document.getElementById('tTen').textContent = ((totals.income - totals.job) * box.pct / 100).toFixed(2);
   document.getElementById('tVat').textContent = vatOf(totals.income).toFixed(2);
   document.getElementById('tAfterJob').textContent = (totals.income - totals.job).toFixed(2);
@@ -5344,6 +5371,39 @@ function jobDescFromHome(sentence, msg) {
   showPick(t.pickDescCard(sentence), options, () => { msg.textContent = t.heardWord + ' "' + sentence + '"'; }, 'cardSayHint');
 }
 // The description of the job, written next to the microphone. Saved with the card as "desc".
+// ---- Job price: the money-in box is the bar. It fills with green (from the right in Hebrew) as the money in
+// adds up, as a percent of the job price. With no price it stays as it was. Saved per card ("price").
+function saveJobPrice(text) {
+  const b = cur();
+  if (!b) return;
+  const v = String(text || '').trim() ? findAmount(text) : 0;
+  if (v === null || v < 0) { document.getElementById('jobPriceBox').classList.add('bad'); return; }
+  document.getElementById('jobPriceBox').classList.remove('bad');
+  if (v > 0) b.price = v; else delete b.price;
+  saveBoxes();
+  render();
+}
+function showJobPrice(b, paid) {
+  const t = T();
+  const card = document.getElementById('incomeToggle');
+  const input = document.getElementById('jobPriceBox');
+  const status = document.getElementById('priceStatus');
+  const price = typeof b.price === 'number' && b.price > 0 ? b.price : 0;
+  if (document.activeElement !== input) input.value = price ? String(price) : '';
+  input.placeholder = '0';
+  card.classList.toggle('hasPrice', !!price);
+  card.classList.toggle('paidFull', !!price && paid >= price);
+  if (!price) { card.style.removeProperty('--paid'); status.innerHTML = ''; return; }
+  card.style.setProperty('--paid', Math.min(100, paid / price * 100).toFixed(1) + '%');
+  status.innerHTML = '';
+  if (paid >= price) {
+    status.append(cell(t.paidFull, 'priceMain'));
+    if (paid > price) status.append(cell(t.paidExtra(money0(paid - price)), 'priceSub'));
+  } else {
+    status.append(cell(t.paidOf(money0(paid), money0(price)), 'priceMain'), cell(t.paidLeft(money0(price - paid)), 'priceSub'));
+  }
+  card.setAttribute('aria-label', t.moneyIn + ': ' + status.textContent);
+}
 function saveJobDesc(text) {
   const b = cur();
   if (!b) return;

@@ -490,6 +490,9 @@ button.edit:hover { background: var(--hover); color: var(--text); }
 .itemAddBtn { height: 44px; padding: 0 20px; border: none; border-radius: 14px; background: var(--green); color: #062016; font-weight: 700; font-size: 15px; cursor: pointer; }
 .itemsList { max-height: 300px; }
 .itemCatHead { font-size: 12px; font-weight: 700; color: var(--gold); margin: 8px 2px 0; }
+.itemCatFold { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; margin: 3px 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface2); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; text-align: start; cursor: pointer; }
+.itemCatFold.open { border-color: var(--blueLine); background: var(--blueBg); color: var(--blueText); }
+.itemCatCount { font-size: 12px; font-weight: 400; color: var(--muted); }
 .itemRow { display: grid; grid-template-columns: 1fr 130px auto; gap: 6px; align-items: center; }
 .itemRow select { height: 40px; font-size: 13px; }
 .itemName { height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font-size: 15px; text-align: start; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -742,12 +745,26 @@ html[dir=rtl] #editAmount { text-align: end; }
 .perTools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 16px auto 8px; }
 #perChartsBtn.active { border-color: var(--blueLine); background: var(--blueBg); color: var(--blueText); }
 /* גרפים */
-.perCharts { display: none; flex-direction: column; gap: 12px; margin: 4px 0 12px; }
+.perCharts { display: none; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; max-width: 520px; margin: 4px auto 12px; }
 .perCharts.show { display: flex; }
 .chartCard { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px; }
-.chartTitle { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.chartTitle { font-size: 16px; font-weight: 700; margin-bottom: 8px; text-align: center; }
 .chartEmpty { color: var(--muted); font-size: 14px; }
-.pieSvg { display: block; width: min(220px, 70vw); margin: 4px auto 10px; }
+.pieSvg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto 8px; }
+.pieLeader { fill: none; stroke-width: 1; opacity: 0.8; }
+.pieLabelName { fill: var(--text); font-size: 12.5px; font-weight: 600; }
+.pieLabelName.picked { text-decoration: underline; }
+.pieLabelValue { fill: var(--muted); font-size: 11.5px; font-family: var(--num); }
+.chartCard .chartLegend.inline { justify-content: center; }
+.chartInfo { justify-content: center; text-align: center; }
+.chartLine { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chartLine.lineIn { stroke: var(--green); }
+.chartLine.lineOut { stroke: var(--red); }
+.lineDot { stroke: var(--surface); stroke-width: 2; }
+.lineDot.lineIn { fill: var(--green); }
+.lineDot.lineOut { fill: var(--red); }
+.crossLine { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.swatch.line { height: 3px; border-radius: 2px; width: 16px; }
 .pieSlice { transition: stroke-width 0.15s; }
 .pieHit, .barHit { cursor: pointer; fill: transparent; }
 .pieGap { stroke: var(--surface); stroke-width: 2.5; pointer-events: none; }
@@ -1274,7 +1291,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 54;
+const APP_VERSION = 55;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -2289,6 +2306,9 @@ const TEXT = {
     chartMonths: 'הכנסות מול הוצאות לפי חודש',
     chartSpent: 'סה"כ הוצאות',
     chartOther: 'אחר',
+    chartLineMonths: 'הכנסות והוצאות לאורך זמן (לפי חודש)',
+    chartLineDays: 'הכנסות והוצאות לאורך זמן (לפי יום)',
+    itemsCount: n => n + ' פריטים',
     shareTitle: 'שיתוף',
     shareNote: 'שולחים את כל הנתונים בהודעת וואטסאפ. מי שפותח את הקישור מקבל אותם. בלי הרשמה ובלי שרת',
     sharePhonePlaceholder: 'מספר טלפון, למשל 050-1234567',
@@ -2571,6 +2591,9 @@ const TEXT = {
     chartMonths: 'Income vs spending by month',
     chartSpent: 'Total spending',
     chartOther: 'Other',
+    chartLineMonths: 'Income and spending over time (by month)',
+    chartLineDays: 'Income and spending over time (by day)',
+    itemsCount: n => n + ' items',
     shareTitle: 'Share',
     shareNote: 'Send all the data in a WhatsApp message. Whoever opens the link gets it. No sign-in, no server',
     sharePhonePlaceholder: 'Phone number, for example 050-1234567',
@@ -2922,7 +2945,7 @@ function setJobView(v) {
   renderSummaries();
 }
 function setPersonalView(v) {
-  if (v === 'category') personalByCat = !personalByCat; else personalView = v;
+  if (v === 'category') personalByCat = !personalByCat; else { personalView = v; chartPick.line = null; }
   renderPersonalPage();
 }
 
@@ -3585,6 +3608,7 @@ function pencil(e, scope, onSave, rowEl) {
 function openItems(scope) {
   const changed = scopeOf(scope) !== itemsScope;
   itemsScope = scope === 'personal' ? 'personal' : 'business';
+  openItemCat = null; // all categories closed when the window opens
   document.getElementById('itemsTitle').textContent = T().itemsTitle + ' - ' + (itemsScope === 'personal' ? T().personalBtn : T().customersLabel);
   const sel = document.getElementById('itemCatSel');
   const keep = !changed && sel.value && sel.value !== '__new__' && getCats().indexOf(sel.value) >= 0;
@@ -3658,6 +3682,7 @@ function addItemFromInput() {
   } else {
     list.push({ name: name, cat: cat === '__new__' ? '' : cat });
     saveItems(list);
+    openItemCat = cat === '__new__' ? '' : cat; // show the item just added
     msg.textContent = t.itemAdded + name;
   }
   input.value = '';
@@ -3677,6 +3702,7 @@ function sayItem() {
     msg.textContent = '';
   });
 }
+let openItemCat = null; // the category open in the items window (one at a time)
 function drawItems() {
   const t = T();
   const box = document.getElementById('itemsList');
@@ -3691,8 +3717,25 @@ function drawItems() {
   if (!list.length) { box.appendChild(cell(editing ? t.tplEmpty : t.noItems, 'savedTitle')); return; }
   const groups = {};
   list.forEach(it => { const c = it.cat || ''; (groups[c] = groups[c] || []).push(it); });
+  // All categories: only their names; a tap opens that one's items (one open at a time). A chosen category: its items.
   Object.keys(groups).sort((a, b) => (a === '') - (b === '') || a.localeCompare(b)).forEach(c => {
-    box.appendChild(cell(c || t.noCat, 'itemCatHead'));
+    const isOpen = editing || openItemCat === c;
+    if (!editing) {
+      const head = document.createElement('button');
+      head.type = 'button';
+      head.className = 'itemCatFold' + (isOpen ? ' open' : '');
+      head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      head.append(cell((isOpen ? '▾ ' : '▸ ') + (c || t.noCat), 'itemCatName'), cell(t.itemsCount(groups[c].length), 'itemCatCount'));
+      head.onclick = () => {
+        openItemCat = openItemCat === c ? null : c;
+        drawItems();
+        // the opened category moves to the top of the list, so its items are in view
+        const opened = box.querySelector('.itemCatFold.open');
+        if (opened) box.scrollTop += opened.getBoundingClientRect().top - box.getBoundingClientRect().top - 4;
+      };
+      box.appendChild(head);
+    }
+    if (!isOpen) return;
     groups[c].sort((a, b) => a.name.localeCompare(b.name)).forEach(it => {
       const row = document.createElement('div');
       row.className = 'itemRow';
@@ -3969,14 +4012,14 @@ const CHART_COLORS = {
   dark: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#0ca30c', '#9085e9'],
   light: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6']
 };
-let chartPick = { pie: null, month: null }; // the slice or month tapped (its numbers are shown)
+let chartPick = { pie: null, month: null, line: null }; // the slice or month tapped (its numbers are shown)
 function togglePersonalCharts() {
   const box = document.getElementById('perCharts');
   const on = !box.classList.contains('show');
   box.classList.toggle('show', on);
   document.getElementById('perChartsBtn').classList.toggle('active', on);
   document.getElementById('perChartsBtn').setAttribute('aria-expanded', on ? 'true' : 'false');
-  chartPick = { pie: null, month: null };
+  chartPick = { pie: null, month: null, line: null };
   if (on) { renderPersonalCharts(); box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 const svgEl = (tag, attrs) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(attrs || {}).forEach(k => el.setAttribute(k, attrs[k])); return el; };
@@ -4004,9 +4047,11 @@ function renderPersonalCharts() {
   pieCard.appendChild(cell(t.chartWhere, 'chartTitle'));
   if (!total) pieCard.appendChild(cell(t.noPersonal, 'chartEmpty'));
   else {
-    const size = 200, r = 80, w = 30, cx = size / 2, cy = size / 2;
-    const svg = svgEl('svg', { viewBox: '0 0 ' + size + ' ' + size, class: 'pieSvg', role: 'img', 'aria-label': t.chartWhere });
+    // The ring in the middle; each name sits outside with a thin line from its slice (name and amount).
+    const W = 400, H = 260, cx = W / 2, cy = H / 2, r = 60, w = 26;
+    const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'pieSvg', role: 'img', 'aria-label': t.chartWhere, direction: 'ltr' });
     let a0 = -Math.PI / 2;
+    const labels = [];
     slices.forEach((s, i) => {
       const a1 = a0 + (s.value / total) * Math.PI * 2;
       const big = a1 - a0 > Math.PI ? 1 : 0;
@@ -4020,9 +4065,10 @@ function renderPersonalCharts() {
       hit.appendChild(tip);
       hit.onclick = () => { chartPick.pie = chartPick.pie === i ? null : i; renderPersonalCharts(); };
       svg.append(path, hit);
+      const mid = (a0 + a1) / 2;
+      labels.push({ i: i, s: s, mid: mid, right: Math.cos(mid) >= 0, y: cy + (r + w / 2 + 22) * Math.sin(mid) });
       a0 = a1;
     });
-    // gaps between the slices, in the card's color
     if (slices.length > 1) {
       let a = -Math.PI / 2;
       slices.forEach(s => {
@@ -4030,9 +4076,41 @@ function renderPersonalCharts() {
         a += (s.value / total) * Math.PI * 2;
       });
     }
+    // Each name goes on the side its slice faces. If one side has too many, the ones nearest the top or bottom
+    // move to the other side. Then the names on a side are spread so they never sit on each other.
+    const GAP = 31, TOP = 16, BOTTOM = H - 18;
+    const half = Math.ceil(labels.length / 2);
+    [true, false].forEach(side => {
+      const mine = labels.filter(l => l.right === side);
+      if (mine.length > half) mine.sort((x, y) => Math.abs(Math.cos(x.mid)) - Math.abs(Math.cos(y.mid))).slice(0, mine.length - half).forEach(l => { l.right = !side; });
+    });
+    [true, false].forEach(side => {
+      const list = labels.filter(l => l.right === side);
+      list.forEach(l => { l.y = cy + (r + w / 2 + 26) * Math.sin(l.mid); });
+      list.sort((x, y) => x.y - y.y);
+      for (let k = 1; k < list.length; k++) if (list[k].y - list[k - 1].y < GAP) list[k].y = list[k - 1].y + GAP;
+      const over = list.length ? list[list.length - 1].y - BOTTOM : 0;
+      if (over > 0) list.forEach(l => { l.y -= over; });
+      if (list.length && list[0].y < TOP) { const up = TOP - list[0].y; list.forEach(l => { l.y += up; }); }
+      const colX = side ? cx + r + w / 2 + 26 : cx - r - w / 2 - 26;
+      list.forEach(l => {
+        // a short line straight out of the slice, then to the name's line, then along it
+        const e1 = r + w / 2 + 2, e2 = r + w / 2 + 12;
+        const x1 = cx + e1 * Math.cos(l.mid), y1 = cy + e1 * Math.sin(l.mid);
+        const x2 = cx + e2 * Math.cos(l.mid), y2 = cy + e2 * Math.sin(l.mid);
+        const endX = colX + (side ? 10 : -10);
+        svg.appendChild(svgEl('polyline', { points: [x1, y1, x2, y2, colX, l.y, endX, l.y].map(v => v.toFixed(1)).join(' ').replace(/(\S+) (\S+)( |$)/g, '$1,$2$3'), class: 'pieLeader', stroke: l.s.color }));
+        const tx = side ? endX + 4 : endX - 4, anchor = side ? 'start' : 'end';
+        const n = svgEl('text', { x: tx, y: l.y - 2, 'text-anchor': anchor, class: 'pieLabelName' + (chartPick.pie === l.i ? ' picked' : '') });
+        n.textContent = l.s.name.length > 13 ? l.s.name.slice(0, 12) + '…' : l.s.name;
+        const v = svgEl('text', { x: tx, y: l.y + 13, 'text-anchor': anchor, class: 'pieLabelValue' });
+        v.textContent = money0(l.s.value) + ' ₪';
+        svg.append(n, v);
+      });
+    });
     const pick = chartPick.pie !== null ? slices[chartPick.pie] : null;
-    const c1 = svgEl('text', { x: cx, y: cy - 4, class: 'pieCenterLabel' }); c1.textContent = pick ? pick.name : t.chartSpent;
-    const c2 = svgEl('text', { x: cx, y: cy + 20, class: 'pieCenterValue' }); c2.textContent = money0(pick ? pick.value : total);
+    const c1 = svgEl('text', { x: cx, y: cy - 3, class: 'pieCenterLabel' }); c1.textContent = pick ? Math.round(pick.value / total * 100) + '%' : t.chartSpent;
+    const c2 = svgEl('text', { x: cx, y: cy + 17, class: 'pieCenterValue' }); c2.textContent = money0(pick ? pick.value : total);
     svg.append(c1, c2);
     pieCard.appendChild(svg);
     // The legend is also the table: name, amount and share of each part.
@@ -4116,6 +4194,75 @@ function renderPersonalCharts() {
     cell(t.personalLeft + ' ' + money0(pm.income - pm.out), 'blueColor'));
   barCard.appendChild(info);
   box.appendChild(barCard);
+
+  // 3. Lines over time: income (green) and spending (red). By day in the daily view (last 30 days), otherwise by month (last 12).
+  const daily = personalView === 'day';
+  const pts = [];
+  if (daily) for (let i = 29; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); pts.push({ key: dayKey(d), date: d, income: 0, out: 0 }); }
+  else for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); pts.push({ key: periodKey(d, 'month'), date: d, income: 0, out: 0 }); }
+  const idx = {};
+  pts.forEach((pt, i) => { idx[pt.key] = i; });
+  personal.forEach(p => {
+    const d = entryDate(p);
+    if (!d) return;
+    const i = idx[daily ? dayKey(d) : periodKey(d, 'month')];
+    if (i === undefined) return;
+    if (p.kind === 'income') pts[i].income += p.amount; else pts[i].out += p.amount;
+  });
+  const lineCard = document.createElement('div');
+  lineCard.className = 'chartCard';
+  lineCard.appendChild(cell(daily ? t.chartLineDays : t.chartLineMonths, 'chartTitle'));
+  const legend3 = document.createElement('div');
+  legend3.className = 'chartLegend inline';
+  [[t.personalIn, 'var(--green)'], [t.personalOut, 'var(--red)']].forEach(x => {
+    const it = document.createElement('div'); it.className = 'legendRow';
+    const sw = document.createElement('span'); sw.className = 'swatch line'; sw.style.background = x[1];
+    it.append(sw, cell(x[0], 'legendName'));
+    legend3.appendChild(it);
+  });
+  lineCard.appendChild(legend3);
+  const lmax = Math.max(1, ...pts.map(x => Math.max(x.income, x.out)));
+  const lstep = Math.pow(10, Math.floor(Math.log10(lmax)));
+  const ltop = Math.ceil(lmax / lstep) * lstep;
+  const LW = 340, LH = 200, lL = 44, lR = 10, lT = 10, lB = 26;
+  const lw = LW - lL - lR, lh = LH - lT - lB;
+  const svg3 = svgEl('svg', { viewBox: '0 0 ' + LW + ' ' + LH, class: 'barSvg lineSvg', role: 'img', 'aria-label': daily ? t.chartLineDays : t.chartLineMonths, direction: 'ltr' });
+  for (let g = 0; g <= 4; g++) {
+    const y = lT + lh - lh * g / 4;
+    svg3.appendChild(svgEl('line', { x1: lL, x2: LW - lR, y1: y, y2: y, class: g ? 'gridLine' : 'baseLine' }));
+    const lab = svgEl('text', { x: lL - 6, y: y + 4, class: 'axisLabel', 'text-anchor': 'end' }); lab.textContent = money0(ltop * g / 4);
+    svg3.appendChild(lab);
+  }
+  const X = i => lL + (pts.length === 1 ? lw / 2 : lw * i / (pts.length - 1));
+  const Y = v => lT + lh - v / ltop * lh;
+  const every = daily ? 7 : 2;
+  pts.forEach((pt, i) => {
+    if ((pts.length - 1 - i) % every) return; // a label every few points, always the last one
+    const lab = svgEl('text', { x: X(i), y: LH - 7, class: 'axisLabel' + (chartPick.line === i ? ' picked' : ''), 'text-anchor': i === pts.length - 1 ? 'end' : i === 0 ? 'start' : 'middle' });
+    lab.textContent = daily ? pt.date.getDate() + '/' + (pt.date.getMonth() + 1) : pt.date.toLocaleDateString(loc, { month: 'short' });
+    svg3.appendChild(lab);
+  });
+  if (chartPick.line !== null && chartPick.line !== undefined && pts[chartPick.line]) svg3.appendChild(svgEl('line', { x1: X(chartPick.line), x2: X(chartPick.line), y1: lT, y2: lT + lh, class: 'crossLine' }));
+  [['income', 'lineIn'], ['out', 'lineOut']].forEach(([k, cls]) => {
+    svg3.appendChild(svgEl('polyline', { points: pts.map((pt, i) => X(i).toFixed(1) + ',' + Y(pt[k]).toFixed(1)).join(' '), class: 'chartLine ' + cls }));
+    if (chartPick.line !== null && chartPick.line !== undefined && pts[chartPick.line]) svg3.appendChild(svgEl('circle', { cx: X(chartPick.line), cy: Y(pts[chartPick.line][k]), r: 4.5, class: 'lineDot ' + cls }));
+  });
+  pts.forEach((pt, i) => {
+    const half = pts.length === 1 ? lw / 2 : lw / (pts.length - 1) / 2;
+    const hit = svgEl('rect', { x: X(i) - half, y: lT, width: half * 2, height: lh + lB, class: 'barHit' });
+    const tip = svgEl('title'); tip.textContent = (daily ? pt.date.toLocaleDateString(loc) : pt.date.toLocaleDateString(loc, { month: 'long', year: 'numeric' })) + ' · ' + t.personalIn + ' ' + money0(pt.income) + ' · ' + t.personalOut + ' ' + money0(pt.out);
+    hit.appendChild(tip);
+    hit.onclick = () => { chartPick.line = chartPick.line === i ? null : i; renderPersonalCharts(); };
+    svg3.appendChild(hit);
+  });
+  lineCard.appendChild(svg3);
+  const lp = pts[chartPick.line === null || chartPick.line === undefined ? pts.length - 1 : chartPick.line];
+  const info3 = document.createElement('div');
+  info3.className = 'chartInfo';
+  info3.append(cell(daily ? lp.date.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' }) : lp.date.toLocaleDateString(loc, { month: 'long', year: 'numeric' }), 'chartInfoMonth'),
+    cell(t.personalIn + ' ' + money0(lp.income), 'income'), cell(t.personalOut + ' ' + money0(lp.out), 'personal'));
+  lineCard.appendChild(info3);
+  box.appendChild(lineCard);
 }
 
 // Turns an entry's day into a real date. New entries have a sortable day; old ones had local date text.

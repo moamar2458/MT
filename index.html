@@ -751,7 +751,11 @@ html[dir=rtl] #editAmount { text-align: end; }
 .perCharts.show { display: flex; }
 .chartCard { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px; }
 .chartTitle { font-size: 16px; font-weight: 700; margin-bottom: 8px; text-align: center; }
-.chartEmpty { color: var(--muted); font-size: 14px; }
+.chartToggle { display: flex; justify-content: center; gap: 4px; width: fit-content; margin: 0 auto 10px; padding: 3px; border-radius: 12px; background: var(--bg); }
+.chartToggleBtn { min-width: 76px; height: 34px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.chartToggleBtn.active { background: var(--blue); color: #fff; font-weight: 700; }
+.chartPeriod { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 4px; }
+.chartEmpty { color: var(--muted); font-size: 14px; text-align: center; padding: 10px 0; }
 .pieSvg { display: block; width: 100%; height: auto; margin: 0 auto 8px; }
 .pieLeader { fill: none; stroke-width: 1; opacity: 0.8; }
 .pieLabelName { fill: var(--text); font-size: 15px; font-weight: 600; font-family: Heebo, Arial, sans-serif; }
@@ -1327,7 +1331,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 59;
+const APP_VERSION = 60;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -2391,6 +2395,9 @@ const TEXT = {
     chartSpent: 'סה"כ הוצאות',
     chartOther: 'אחר',
     chartLineMonths: 'הכנסות והוצאות לאורך זמן (לפי חודש)',
+    chartLineWeeks: 'הכנסות והוצאות לאורך זמן (לפי שבוע)',
+    chartWeeks: 'הכנסות מול הוצאות לפי שבוע',
+    chartNoSpend: 'אין הוצאות בתקופה הזו.',
     chartLineDays: 'הכנסות והוצאות לאורך זמן (לפי יום)',
     itemsCount: n => n + ' פריטים',
     shareTitle: 'שיתוף',
@@ -2677,6 +2684,9 @@ const TEXT = {
     chartSpent: 'Total spending',
     chartOther: 'Other',
     chartLineMonths: 'Income and spending over time (by month)',
+    chartLineWeeks: 'Income and spending over time (by week)',
+    chartWeeks: 'Income vs spending by week',
+    chartNoSpend: 'No spending in this period.',
     chartLineDays: 'Income and spending over time (by day)',
     itemsCount: n => n + ' items',
     shareTitle: 'Share',
@@ -3030,7 +3040,7 @@ function setJobView(v) {
   renderSummaries();
 }
 function setPersonalView(v) {
-  if (v === 'category') personalByCat = !personalByCat; else { personalView = v; chartPick.line = null; }
+  if (v === 'category') personalByCat = !personalByCat; else personalView = v;
   renderPersonalPage();
 }
 
@@ -4108,7 +4118,37 @@ const CHART_COLORS = {
   dark: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#0ca30c', '#9085e9'],
   light: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6']
 };
-let chartPick = { pie: null, month: null, line: null }; // the slice or month tapped (its numbers are shown)
+let chartPick = { pie: null, month: null, line: null };
+// Each graph has its own שבועי / חודשי switch (חודשי at first).
+const chartView = { pie: 'month', bar: 'month', line: 'month' };
+function chartToggle(which) {
+  const t = T();
+  const row = document.createElement('div');
+  row.className = 'chartToggle';
+  row.setAttribute('role', 'group');
+  [['week', t.weekly], ['month', t.monthly]].forEach(([v, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chartToggleBtn' + (chartView[which] === v ? ' active' : '');
+    b.textContent = label;
+    b.setAttribute('aria-pressed', chartView[which] === v ? 'true' : 'false');
+    b.onclick = () => {
+      if (chartView[which] === v) return;
+      chartView[which] = v;
+      if (which === 'pie') chartPick.pie = null;
+      if (which === 'bar') chartPick.month = null;
+      if (which === 'line') chartPick.line = null;
+      renderPersonalCharts();
+    };
+    row.appendChild(b);
+  });
+  return row;
+}
+// A period's start date: the week's Sunday, or the month's 1st. And the short and long names of a period.
+function chartPeriodStart(d, view) { return view === 'week' ? weekStart(d) : new Date(d.getFullYear(), d.getMonth(), 1); }
+function chartPeriodNext(d, view) { return view === 'week' ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7) : new Date(d.getFullYear(), d.getMonth() + 1, 1); }
+function chartShort(d, view) { const loc = lang === 'he' ? 'he-IL' : 'en-US'; return view === 'week' ? d.getDate() + '/' + (d.getMonth() + 1) : d.toLocaleDateString(loc, { month: 'short' }); }
+function chartLong(d, view) { const loc = lang === 'he' ? 'he-IL' : 'en-US'; return view === 'week' ? periodLabel(periodKey(d, 'week'), 'week') : d.toLocaleDateString(loc, { month: 'long', year: 'numeric' }); } // the slice or month tapped (its numbers are shown)
 function togglePersonalCharts() {
   const box = document.getElementById('perCharts');
   const on = !box.classList.contains('show');
@@ -4127,7 +4167,8 @@ function renderPersonalCharts() {
   const colors = CHART_COLORS[currentTheme()];
   // 1. Pie (a ring): spending by category; entries with no category count under their own name.
   const groups = {};
-  personal.filter(p => p.kind !== 'income').forEach(p => {
+  const pieFrom = chartPeriodStart(new Date(), chartView.pie), pieTo = chartPeriodNext(pieFrom, chartView.pie);
+  personal.filter(p => { if (p.kind === 'income') return false; const d = entryDate(p); return d && d >= pieFrom && d < pieTo; }).forEach(p => {
     const name = entryCat(p, 'personal') || personalDesc(p) || t.noItem;
     groups[name] = (groups[name] || 0) + p.amount;
   });
@@ -4141,7 +4182,9 @@ function renderPersonalCharts() {
   const pieCard = document.createElement('div');
   pieCard.className = 'chartCard';
   pieCard.appendChild(cell(t.chartWhere, 'chartTitle'));
-  if (!total) pieCard.appendChild(cell(t.noPersonal, 'chartEmpty'));
+  pieCard.appendChild(chartToggle('pie'));
+  pieCard.appendChild(cell(chartLong(pieFrom, chartView.pie), 'chartPeriod'));
+  if (!total) pieCard.appendChild(cell(t.chartNoSpend, 'chartEmpty'));
   else {
     // The ring in the middle; each name sits outside with a thin line from its slice (name and amount).
     // Drawn at the card's real width, so the label sizes are the sizes seen on the phone.
@@ -4160,8 +4203,12 @@ function renderPersonalCharts() {
       const d = slices.length === 1
         ? 'M ' + p(-Math.PI / 2, r) + ' A ' + r + ' ' + r + ' 0 1 1 ' + p(Math.PI * 1.5 - 0.0001, r) + ' Z'
         : 'M ' + p(a0, r) + ' A ' + r + ' ' + r + ' 0 ' + big + ' 1 ' + p(a1, r);
-      const path = svgEl('path', { d: d, fill: 'none', stroke: s.color, 'stroke-width': chartPick.pie === i ? w + 8 : w, class: 'pieSlice' });
-      const hit = svgEl('path', { d: d, fill: 'none', stroke: 'transparent', 'stroke-width': w + 16, class: 'pieHit' });
+      // (one slice is a whole circle: a path that ends where it starts would not be drawn)
+      const one = slices.length === 1;
+      const path = one ? svgEl('circle', { cx: cx, cy: cy, r: r, fill: 'none', stroke: s.color, 'stroke-width': chartPick.pie === i ? w + 8 : w, class: 'pieSlice' })
+        : svgEl('path', { d: d, fill: 'none', stroke: s.color, 'stroke-width': chartPick.pie === i ? w + 8 : w, class: 'pieSlice' });
+      const hit = one ? svgEl('circle', { cx: cx, cy: cy, r: r, fill: 'none', stroke: 'transparent', 'stroke-width': w + 16, class: 'pieHit' })
+        : svgEl('path', { d: d, fill: 'none', stroke: 'transparent', 'stroke-width': w + 16, class: 'pieHit' });
       const tip = svgEl('title'); tip.textContent = s.name + ': ' + money0(s.value) + ' (' + Math.round(s.value / total * 100) + '%)';
       hit.appendChild(tip);
       hit.onclick = () => { chartPick.pie = chartPick.pie === i ? null : i; renderPersonalCharts(); };
@@ -4230,19 +4277,21 @@ function renderPersonalCharts() {
   }
   box.appendChild(pieCard);
 
-  // 2. Bars: income and spending side by side for each of the last 6 months.
+  // 2. Bars: income and spending side by side for each of the last 6 weeks or months.
   const now = new Date();
+  const bv = chartView.bar;
   const months = [];
-  for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({ key: periodKey(d, 'month'), date: d, income: 0, out: 0 }); }
+  for (let i = 5; i >= 0; i--) { const d = bv === 'week' ? new Date(weekStart(now).getFullYear(), weekStart(now).getMonth(), weekStart(now).getDate() - 7 * i) : new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({ key: periodKey(d, bv), date: d, income: 0, out: 0 }); }
   personal.forEach(p => {
     const d = entryDate(p);
     if (!d) return;
-    const m = months.find(x => x.key === periodKey(d, 'month'));
+    const m = months.find(x => x.key === periodKey(d, bv));
     if (m) { if (p.kind === 'income') m.income += p.amount; else m.out += p.amount; }
   });
   const barCard = document.createElement('div');
   barCard.className = 'chartCard';
-  barCard.appendChild(cell(t.chartMonths, 'chartTitle'));
+  barCard.appendChild(cell(bv === 'week' ? t.chartWeeks : t.chartMonths, 'chartTitle'));
+  barCard.appendChild(chartToggle('bar'));
   const legend2 = document.createElement('div');
   legend2.className = 'chartLegend inline';
   [[t.personalIn, 'var(--green)'], [t.personalOut, 'var(--red)']].forEach(x => {
@@ -4277,10 +4326,10 @@ function renderPersonalCharts() {
     bar(m.income, x0 - bw - 1, 'barIn');
     bar(m.out, x0 + 1, 'barOut');
     const lab = svgEl('text', { x: x0, y: H - 8, class: 'axisLabel' + (chartPick.month === i ? ' picked' : ''), 'text-anchor': 'middle' });
-    lab.textContent = m.date.toLocaleDateString(loc, { month: 'short' });
+    lab.textContent = chartShort(m.date, bv);
     svg2.appendChild(lab);
     const hit = svgEl('rect', { x: padL + slot * i, y: padT, width: slot, height: plotH + padB, class: 'barHit' });
-    const tip = svgEl('title'); tip.textContent = m.date.toLocaleDateString(loc, { month: 'long', year: 'numeric' }) + ' · ' + t.personalIn + ' ' + money0(m.income) + ' · ' + t.personalOut + ' ' + money0(m.out);
+    const tip = svgEl('title'); tip.textContent = chartLong(m.date, bv) + ' · ' + t.personalIn + ' ' + money0(m.income) + ' · ' + t.personalOut + ' ' + money0(m.out);
     hit.appendChild(tip);
     hit.onclick = () => { chartPick.month = chartPick.month === i ? null : i; renderPersonalCharts(); };
     svg2.appendChild(hit);
@@ -4290,34 +4339,34 @@ function renderPersonalCharts() {
   const pm = months[chartPick.month === null ? months.length - 1 : chartPick.month];
   const info = document.createElement('div');
   info.className = 'chartInfo';
-  info.append(cell(pm.date.toLocaleDateString(loc, { month: 'long', year: 'numeric' }), 'chartInfoMonth'),
+  info.append(cell(chartLong(pm.date, bv), 'chartInfoMonth'),
     cell(t.personalIn + ' ' + money0(pm.income), 'income'), cell(t.personalOut + ' ' + money0(pm.out), 'personal'),
     cell(t.personalLeft + ' ' + money0(pm.income - pm.out), 'blueColor'));
   barCard.appendChild(info);
   box.appendChild(barCard);
 
   // 3. Lines over time: income (green) and spending (red). By day in the daily view (last 30 days), otherwise by month (last 12).
-  const daily = personalView === 'day';
+  const lv = chartView.line;
   const pts = [];
   // From the first income or spending ever recorded up to today (oldest on the left), by day or by month.
   const firstDate = personal.reduce((min, p) => { const d = entryDate(p); return d && (!min || d < min) ? d : min; }, null);
   if (firstDate) {
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (daily) for (let d = new Date(firstDate.getFullYear(), firstDate.getMonth(), firstDate.getDate()); d <= today; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) pts.push({ key: dayKey(d), date: d, income: 0, out: 0 });
-    else for (let d = new Date(firstDate.getFullYear(), firstDate.getMonth(), 1); d <= today; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) pts.push({ key: periodKey(d, 'month'), date: d, income: 0, out: 0 });
+    for (let d = chartPeriodStart(firstDate, lv); d <= today; d = chartPeriodNext(d, lv)) pts.push({ key: periodKey(d, lv), date: d, income: 0, out: 0 });
   }
   const idx = {};
   pts.forEach((pt, i) => { idx[pt.key] = i; });
   personal.forEach(p => {
     const d = entryDate(p);
     if (!d) return;
-    const i = idx[daily ? dayKey(d) : periodKey(d, 'month')];
+    const i = idx[periodKey(d, lv)];
     if (i === undefined) return;
     if (p.kind === 'income') pts[i].income += p.amount; else pts[i].out += p.amount;
   });
   const lineCard = document.createElement('div');
   lineCard.className = 'chartCard';
-  lineCard.appendChild(cell(daily ? t.chartLineDays : t.chartLineMonths, 'chartTitle'));
+  lineCard.appendChild(cell(lv === 'week' ? t.chartLineWeeks : t.chartLineMonths, 'chartTitle'));
+  lineCard.appendChild(chartToggle('line'));
   const legend3 = document.createElement('div');
   legend3.className = 'chartLegend inline';
   [[t.personalIn, 'var(--green)'], [t.personalOut, 'var(--red)']].forEach(x => {
@@ -4333,7 +4382,7 @@ function renderPersonalCharts() {
   const ltop = Math.ceil(lmax / lstep) * lstep;
   const LW = 340, LH = 200, lL = 44, lR = 10, lT = 10, lB = 26;
   const lw = LW - lL - lR, lh = LH - lT - lB;
-  const svg3 = svgEl('svg', { viewBox: '0 0 ' + LW + ' ' + LH, class: 'barSvg lineSvg', role: 'img', 'aria-label': daily ? t.chartLineDays : t.chartLineMonths, direction: 'ltr' });
+  const svg3 = svgEl('svg', { viewBox: '0 0 ' + LW + ' ' + LH, class: 'barSvg lineSvg', role: 'img', 'aria-label': lv === 'week' ? t.chartLineWeeks : t.chartLineMonths, direction: 'ltr' });
   for (let g = 0; g <= 4; g++) {
     const y = lT + lh - lh * g / 4;
     svg3.appendChild(svgEl('line', { x1: lL, x2: LW - lR, y1: y, y2: y, class: g ? 'gridLine' : 'baseLine' }));
@@ -4342,11 +4391,11 @@ function renderPersonalCharts() {
   }
   const X = i => lL + (pts.length === 1 ? lw / 2 : lw * i / (pts.length - 1));
   const Y = v => lT + lh - v / ltop * lh;
-  const every = Math.max(1, Math.ceil(pts.length / (daily ? 5 : 6))); // about 5-6 dates under the line
+  const every = Math.max(1, Math.ceil(pts.length / (lv === 'week' ? 5 : 6))); // about 5-6 dates under the line
   pts.forEach((pt, i) => {
     if ((pts.length - 1 - i) % every) return; // a label every few points, always the last one
     const lab = svgEl('text', { x: X(i), y: LH - 7, class: 'axisLabel' + (chartPick.line === i ? ' picked' : ''), 'text-anchor': i === pts.length - 1 ? 'end' : i === 0 ? 'start' : 'middle' });
-    lab.textContent = daily ? pt.date.getDate() + '/' + (pt.date.getMonth() + 1) : pt.date.toLocaleDateString(loc, { month: 'short' });
+    lab.textContent = chartShort(pt.date, lv);
     svg3.appendChild(lab);
   });
   if (chartPick.line !== null && chartPick.line !== undefined && pts[chartPick.line]) svg3.appendChild(svgEl('line', { x1: X(chartPick.line), x2: X(chartPick.line), y1: lT, y2: lT + lh, class: 'crossLine' }));
@@ -4358,7 +4407,7 @@ function renderPersonalCharts() {
   pts.forEach((pt, i) => {
     const half = pts.length === 1 ? lw / 2 : lw / (pts.length - 1) / 2;
     const hit = svgEl('rect', { x: X(i) - half, y: lT, width: half * 2, height: lh + lB, class: 'barHit' });
-    const tip = svgEl('title'); tip.textContent = (daily ? pt.date.toLocaleDateString(loc) : pt.date.toLocaleDateString(loc, { month: 'long', year: 'numeric' })) + ' · ' + t.personalIn + ' ' + money0(pt.income) + ' · ' + t.personalOut + ' ' + money0(pt.out);
+    const tip = svgEl('title'); tip.textContent = chartLong(pt.date, lv) + ' · ' + t.personalIn + ' ' + money0(pt.income) + ' · ' + t.personalOut + ' ' + money0(pt.out);
     hit.appendChild(tip);
     hit.onclick = () => { chartPick.line = chartPick.line === i ? null : i; renderPersonalCharts(); };
     svg3.appendChild(hit);
@@ -4367,7 +4416,7 @@ function renderPersonalCharts() {
   const lp = pts[chartPick.line === null || chartPick.line === undefined ? pts.length - 1 : chartPick.line];
   const info3 = document.createElement('div');
   info3.className = 'chartInfo';
-  info3.append(cell(daily ? lp.date.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' }) : lp.date.toLocaleDateString(loc, { month: 'long', year: 'numeric' }), 'chartInfoMonth'),
+  info3.append(cell(chartLong(lp.date, lv), 'chartInfoMonth'),
     cell(t.personalIn + ' ' + money0(lp.income), 'income'), cell(t.personalOut + ' ' + money0(lp.out), 'personal'));
   lineCard.appendChild(info3);
   box.appendChild(lineCard);

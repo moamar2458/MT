@@ -800,6 +800,16 @@ html[dir=rtl] #editAmount { text-align: end; }
 .voiceWave.on { height: 44px; opacity: 1; margin: 4px auto; }
 .voiceWave span { width: 4px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.1); transform-origin: center; }
 #startPage .voiceWave.on { margin: -10px auto -6px; }
+/* אישי בלבד, first page: one above the other - a big red הוצאות mic on top, a smaller green הכנסות mic under it */
+body.personalOnly #startPage .startRow { flex-direction: column; align-items: center; gap: 16px; }
+body.personalOnly #startBlue { width: min(300px, 78vw); height: min(250px, 30vh, 64vw); border-radius: 36px; gap: 16px; }
+body.personalOnly #startBlue .micIcon { width: 92px; height: 92px; border-radius: 46px; font-size: 44px; }
+body.personalOnly #startBlue .micIcon .ico { width: 46px; height: 46px; }
+body.personalOnly #startBlue .micLabel { font-size: min(36px, 9vw); }
+body.personalOnly #startGreen { width: min(200px, 52vw); height: 76px; flex-direction: row; gap: 12px; border-radius: 24px; }
+body.personalOnly #startGreen .micIcon { width: 46px; height: 46px; border-radius: 23px; font-size: 22px; }
+body.personalOnly #startGreen .micIcon .ico { width: 24px; height: 24px; }
+body.personalOnly #startGreen .micLabel { font-size: 20px; }
 #personalPage .perTools .itemsOpenBtn { display: inline-block; margin: 0; }
 .tplOpenBtn { color: var(--blueText); border-color: var(--blueLine); background: var(--blueBg); }
 .perMsg { display: block; text-align: center; margin: 4px 0 20px; }
@@ -1327,7 +1337,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 62;
+const APP_VERSION = 63;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;

@@ -797,6 +797,11 @@ html[dir=rtl] #editAmount { text-align: end; }
 .shareChip .shareChipX { padding: 6px 8px 6px 2px; color: var(--muted); font-size: 12px; }
 .shareWaBtn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border: none; border-radius: 14px; background: #25D366; color: #06301A; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
 .shareWaBtn .ico { width: 20px; height: 20px; }
+.shareBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.shareBtnCol { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shareBtnCol .shareWaBtn { height: auto; min-height: 48px; padding: 6px 8px; font-size: 15px; line-height: 1.2; text-align: center; }
+.shareFileBtn { background: var(--surface2); color: var(--text); border: 1px solid #25D366; }
+.shareHint { font-size: 12px; color: var(--muted); text-align: center; }
 .shareMsg:empty { display: none; }
 #importOverlay { display: none; position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(4px); z-index: 70; align-items: center; justify-content: center; }
 #importOverlay.show { display: flex; }
@@ -877,10 +882,18 @@ html[dir=rtl] #editAmount { text-align: end; }
     <!-- שיתוף: send all the data in a WhatsApp message (a link with the data inside) -->
     <div class="shareBox">
       <span class="switchText"><span class="switchLabel" data-t="shareTitle"></span><span class="switchNote" data-t="shareNote"></span></span>
-      <input type="tel" id="sharePhone" class="sharePhone" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" onkeydown="if (event.key === 'Enter') sendByWhatsApp()">
+      <input type="tel" id="sharePhone" class="sharePhone" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" onchange="sharePhoneChanged()" onkeydown="if (event.key === 'Enter') sendByWhatsApp()">
       <div class="shareNumbers" id="shareNumbers"></div>
-      <button class="shareWaBtn" id="shareWaBtn" type="button" onclick="sendByWhatsApp()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 7.8 19.6z"/></svg><span data-t="shareWaBtn"></span></button>
-      <button class="fileBtn" id="shareFileBtn" type="button" style="display:none" onclick="shareFileAgain()" data-t="shareFileBtn"></button>
+      <div class="shareBtns">
+        <div class="shareBtnCol">
+          <button class="shareWaBtn" id="shareWaBtn" type="button" onclick="sendByWhatsApp()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 7.8 19.6z"/></svg><span data-t="shareWaBtn"></span></button>
+          <span class="shareHint" data-t="shareWaHint"></span>
+        </div>
+        <div class="shareBtnCol">
+          <button class="shareWaBtn shareFileBtn" id="shareFileBtn" type="button" onclick="sendBackupFile()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="M9 14l3-3 3 3"/></svg><span data-t="shareFileBtn"></span></button>
+          <span class="shareHint" data-t="shareFileHint"></span>
+        </div>
+      </div>
       <div class="fileMsg shareMsg" id="shareMsg"></div>
     </div>
     <!-- Shown when Settings is opened from ניהול כספים -->
@@ -1158,7 +1171,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 47;
+const APP_VERSION = 48;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -1325,12 +1338,13 @@ function waNumber(raw) {
   return d.length >= 9 && d.length <= 15 ? d : '';
 }
 function shareNumbers() { try { const l = JSON.parse(lsGet(SHARE_NUMBERS_KEY) || '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string' && x) : []; } catch (e) { return []; } }
-function rememberShareNumber(raw) {
+// quiet: saved without redrawing the buttons (so nothing moves under a finger that is about to tap)
+function rememberShareNumber(raw, quiet) {
   const clean = String(raw || '').trim();
   const list = shareNumbers().filter(x => waNumber(x) !== waNumber(clean));
   list.unshift(clean);
   lsSet(SHARE_NUMBERS_KEY, JSON.stringify(list.slice(0, 8)));
-  drawShareNumbers();
+  if (!quiet) drawShareNumbers();
 }
 function forgetShareNumber(raw) { lsSet(SHARE_NUMBERS_KEY, JSON.stringify(shareNumbers().filter(x => x !== raw))); drawShareNumbers(); }
 // The numbers typed before, as buttons under the box: a tap puts the number in the box.
@@ -1359,56 +1373,58 @@ function drawShareNumbers() {
     box.appendChild(chip);
   });
 }
-let shareFile = null; // the backup file, when the data is too big for a link
+// The link is made ahead (when Settings opens, and again whenever the data changed), so the press itself can go
+// straight to WhatsApp with location.href.
+let shareLinkCache = { json: null, link: '' };
+async function prepareShareLink() {
+  const payload = { app: 'money-tracker-share', v: 1, data: shareData() };
+  const json = JSON.stringify(payload.data);
+  if (shareLinkCache.json === json) return shareLinkCache.link;
+  let link = '';
+  try { link = appLink() + '#d=' + await packData(payload); } catch (e) { link = ''; }
+  shareLinkCache = { json: json, link: link };
+  return link;
+}
+// 1. "שלח בוואטסאפ": WhatsApp opens on the number (or the contact list when no number is typed) with the link ready.
 async function sendByWhatsApp() {
   const t = T();
   const msg = document.getElementById('shareMsg');
-  const raw = document.getElementById('sharePhone').value;
-  const num = waNumber(raw);
-  document.getElementById('shareFileBtn').style.display = 'none';
-  if (!num) { msg.textContent = t.shareBadNumber; document.getElementById('sharePhone').focus(); return; }
-  rememberShareNumber(raw);
-  msg.textContent = t.sharePreparing;
-  const payload = { app: 'money-tracker-share', v: 1, sent: new Date().toISOString(), data: shareData() };
-  let link = '';
-  try { link = appLink() + '#d=' + await packData(payload); } catch (e) { link = ''; }
-  if (link && link.length <= SHARE_MAX_LINK) {
-    const url = 'https://wa.me/' + num + '?text=' + encodeURIComponent(t.shareMsgText + '\n' + link);
-    msg.textContent = t.shareOpened;
-    const w = window.open(url, '_blank');
-    if (!w) location.href = url;
-    return;
-  }
-  // Too big for a link: the phone's share menu, with a backup file (choose WhatsApp there).
-  const stamp = new Date().toISOString().slice(0, 10);
-  shareFile = new File([JSON.stringify(payload)], 'money-tracker-' + stamp + '.json', { type: 'application/json' });
-  msg.textContent = t.shareTooBig;
-  await shareFileAgain();
+  const raw = document.getElementById('sharePhone').value.trim();
+  const num = raw ? waNumber(raw) : '';
+  if (raw && !num) { msg.textContent = t.shareBadNumber; document.getElementById('sharePhone').focus(); return; }
+  if (raw) rememberShareNumber(raw, true);
+  const json = JSON.stringify(shareData());
+  const link = shareLinkCache.json === json ? shareLinkCache.link : (msg.textContent = t.sharePreparing, await prepareShareLink());
+  if (!link || link.length > SHARE_MAX_LINK) { msg.textContent = t.shareTooBig; return; }
+  msg.textContent = t.shareOpened;
+  location.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(t.shareMsgText + '\n' + link);
 }
-// (Also a button: some phones only open the share menu right after a tap.)
-async function shareFileAgain() {
+// 2. "שלח קובץ גיבוי": the backup file in the phone's share menu (tap WhatsApp and pick the person).
+// Made and shared right in the press (no waiting first), so the phone allows the share menu.
+function sendBackupFile() {
   const t = T();
   const msg = document.getElementById('shareMsg');
-  if (!shareFile) return;
-  if (navigator.canShare && navigator.canShare({ files: [shareFile] })) {
-    try {
-      await navigator.share({ files: [shareFile], text: t.shareFileText });
-      msg.textContent = t.shareFileDone;
-      document.getElementById('shareFileBtn').style.display = 'none';
-    } catch (e) {
-      if (e && e.name === 'AbortError') { msg.textContent = t.saveCancelled; return; }
-      document.getElementById('shareFileBtn').style.display = ''; // needs a fresh tap
-    }
+  const payload = { app: 'money-tracker-share', v: 1, sent: new Date().toISOString(), data: shareData() };
+  const file = new File([JSON.stringify(payload)], 'money-tracker-' + new Date().toISOString().slice(0, 10) + '.json', { type: 'application/json' });
+  if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], text: t.shareFileText })
+      .then(() => { msg.textContent = t.shareFileDone; })
+      .catch(e => { msg.textContent = e && e.name === 'AbortError' ? t.saveCancelled : t.shareFileFailed; });
     return;
   }
-  // No share menu (a computer): save the file, to send in WhatsApp by hand.
+  // No share menu with files here (a computer): the file is downloaded, to send in WhatsApp by hand.
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(shareFile);
-  a.download = shareFile.name;
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   msg.textContent = t.shareFileSaved;
+}
+// The number stays saved: kept when typed, and put back in the box the next time.
+function sharePhoneChanged() {
+  const raw = document.getElementById('sharePhone').value.trim();
+  if (raw && waNumber(raw)) rememberShareNumber(raw, true);
 }
 
 // ---- Receiving: the link (or the file) asks "replace or add?" ----
@@ -1917,8 +1933,11 @@ const TEXT = {
     sharePreparing: 'מכין את ההודעה...',
     shareOpened: 'וואטסאפ נפתח עם ההודעה. לחצו שלח.',
     shareMsgText: 'הנתונים שלי ממעקב הכספים. פתחו את הקישור כדי לקבל אותם:',
-    shareTooBig: 'הנתונים גדולים מדי לקישור, אז הם נשלחים כקובץ גיבוי. בחרו וואטסאפ בתפריט השיתוף.',
-    shareFileBtn: 'שיתוף קובץ הגיבוי',
+    shareTooBig: 'הנתונים גדולים מדי לקישור. השתמשו ב"שלח קובץ גיבוי".',
+    shareFileBtn: 'שלח קובץ גיבוי',
+    shareWaHint: 'מומלץ לאנדרואיד',
+    shareFileHint: 'מומלץ לאייפון',
+    shareFileFailed: 'תפריט השיתוף לא נפתח. נסו שוב.',
     shareFileText: 'קובץ נתונים ממעקב הכספים. לפתיחה: הגדרות > גיבוי > טעינת גיבוי מקובץ.',
     shareFileDone: 'הקובץ שותף.',
     shareFileSaved: 'הקובץ נשמר. שלחו אותו בוואטסאפ כקובץ.',
@@ -2165,8 +2184,11 @@ const TEXT = {
     sharePreparing: 'Preparing the message...',
     shareOpened: 'WhatsApp opened with the message. Press send.',
     shareMsgText: 'My money tracker data. Open the link to get it:',
-    shareTooBig: 'The data is too big for a link, so it is sent as a backup file. Choose WhatsApp in the share menu.',
-    shareFileBtn: 'Share the backup file',
+    shareTooBig: 'The data is too big for a link. Use "Send backup file".',
+    shareFileBtn: 'Send backup file',
+    shareWaHint: 'Best for Android',
+    shareFileHint: 'Best for iPhone',
+    shareFileFailed: 'The share menu did not open. Try again.',
     shareFileText: 'A money tracker data file. To open it: Settings > Backup > Load backup from a file.',
     shareFileDone: 'The file was shared.',
     shareFileSaved: 'The file was saved. Send it on WhatsApp as a file.',
@@ -2440,8 +2462,10 @@ function openSettings(scope) {
   document.getElementById('hideHintsSwitch').checked = hintsHidden();
   document.getElementById('lightThemeSwitch').checked = currentTheme() === 'light';
   document.getElementById('shareMsg').textContent = '';
-  document.getElementById('shareFileBtn').style.display = 'none';
   drawShareNumbers();
+  const phone = document.getElementById('sharePhone');
+  if (!phone.value && shareNumbers().length) phone.value = shareNumbers()[0]; // the saved number
+  prepareShareLink(); // ready before the press
   document.getElementById('settingsOverlay').classList.add('show');
   document.getElementById('hideHintsSwitch').focus();
 }

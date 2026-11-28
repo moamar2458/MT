@@ -1327,7 +1327,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 61;
+const APP_VERSION = 62;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -4134,7 +4134,7 @@ function chartToggle(which) {
       if (which === 'pie') chartPick.pie = null;
       if (which === 'bar') chartPick.month = null;
       if (which === 'line') chartPick.line = null;
-      renderPersonalCharts();
+      renderPersonalCharts({ pie: 0, bar: 1, line: 2 }[which]);
     };
     row.appendChild(b);
   });
@@ -4156,9 +4156,27 @@ function togglePersonalCharts() {
 }
 const svgEl = (tag, attrs) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(attrs || {}).forEach(k => el.setAttribute(k, attrs[k])); return el; };
 const money0 = v => Math.round(v).toLocaleString(lang === 'he' ? 'he-IL' : 'en-US');
-function renderPersonalCharts() {
-  const t = T();
+// keepCard: the graph that was tapped (0 ring, 1 bars, 2 line). It stays exactly where it was on the screen.
+function renderPersonalCharts(keepCard) {
   const box = document.getElementById('perCharts');
+  // Redrawing empties the box for a moment; on iPhone (no scroll anchoring) the page would jump to the top.
+  // So the box keeps its height while it is redrawn, and the page is scrolled back to the same place.
+  const scrollers = [document.scrollingElement, document.body].filter(Boolean);
+  const scrollBefore = scrollers.map(e => e.scrollTop);
+  const anchor = typeof keepCard === 'number' ? box.querySelectorAll('.chartCard')[keepCard] : null;
+  const anchorTop = anchor ? anchor.getBoundingClientRect().top : null;
+  box.style.minHeight = box.offsetHeight + 'px';
+  drawPersonalCharts(box);
+  box.style.minHeight = '';
+  scrollers.forEach((e, i) => { e.scrollTop = scrollBefore[i]; });
+  if (anchorTop !== null) {
+    const card = box.querySelectorAll('.chartCard')[keepCard];
+    const delta = card ? card.getBoundingClientRect().top - anchorTop : 0;
+    if (Math.abs(delta) > 0.5) scrollers.forEach(e => { e.scrollTop += delta; });
+  }
+}
+function drawPersonalCharts(box) {
+  const t = T();
   box.innerHTML = '';
   const colors = CHART_COLORS[currentTheme()];
   // 1. Pie (a ring): spending by category; entries with no category count under their own name.
@@ -4207,7 +4225,7 @@ function renderPersonalCharts() {
         : svgEl('path', { d: d, fill: 'none', stroke: 'transparent', 'stroke-width': w + 16, class: 'pieHit' });
       const tip = svgEl('title'); tip.textContent = s.name + ': ' + money0(s.value) + ' (' + Math.round(s.value / total * 100) + '%)';
       hit.appendChild(tip);
-      hit.onclick = () => { chartPick.pie = chartPick.pie === i ? null : i; renderPersonalCharts(); };
+      hit.onclick = () => { chartPick.pie = chartPick.pie === i ? null : i; renderPersonalCharts(0); };
       svg.append(path, hit);
       const mid = (a0 + a1) / 2;
       labels.push({ i: i, s: s, mid: mid, right: Math.cos(mid) >= 0, y: cy + (r + w / 2 + 22) * Math.sin(mid) });
@@ -4266,7 +4284,7 @@ function renderPersonalCharts() {
       row.className = 'legendRow' + (chartPick.pie === i ? ' picked' : '');
       const sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = s.color;
       row.append(sw, cell(s.name, 'legendName'), cell(money0(s.value), 'legendValue'), cell(Math.round(s.value / total * 100) + '%', 'legendPct'));
-      row.onclick = () => { chartPick.pie = chartPick.pie === i ? null : i; renderPersonalCharts(); };
+      row.onclick = () => { chartPick.pie = chartPick.pie === i ? null : i; renderPersonalCharts(0); };
       legend.appendChild(row);
     });
     pieCard.appendChild(legend);
@@ -4327,7 +4345,7 @@ function renderPersonalCharts() {
     const hit = svgEl('rect', { x: padL + slot * i, y: padT, width: slot, height: plotH + padB, class: 'barHit' });
     const tip = svgEl('title'); tip.textContent = chartLong(m.date, bv) + ' · ' + t.personalIn + ' ' + money0(m.income) + ' · ' + t.personalOut + ' ' + money0(m.out);
     hit.appendChild(tip);
-    hit.onclick = () => { chartPick.month = chartPick.month === i ? null : i; renderPersonalCharts(); };
+    hit.onclick = () => { chartPick.month = chartPick.month === i ? null : i; renderPersonalCharts(1); };
     svg2.appendChild(hit);
   });
   barCard.appendChild(svg2);
@@ -4405,7 +4423,7 @@ function renderPersonalCharts() {
     const hit = svgEl('rect', { x: X(i) - half, y: lT, width: half * 2, height: lh + lB, class: 'barHit' });
     const tip = svgEl('title'); tip.textContent = chartLong(pt.date, lv) + ' · ' + t.personalIn + ' ' + money0(pt.income) + ' · ' + t.personalOut + ' ' + money0(pt.out);
     hit.appendChild(tip);
-    hit.onclick = () => { chartPick.line = chartPick.line === i ? null : i; renderPersonalCharts(); };
+    hit.onclick = () => { chartPick.line = chartPick.line === i ? null : i; renderPersonalCharts(2); };
     svg3.appendChild(hit);
   });
   lineCard.appendChild(svg3);

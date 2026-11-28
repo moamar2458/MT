@@ -352,6 +352,8 @@ body.compactBoxes .tile .rename, body.compactBoxes .tile .removeTile { width: 20
 .viewTab.catToggle.active { background: transparent; box-shadow: inset 0 0 0 2px var(--blueText); color: var(--blueText); }
 .viewTab.catToggle.active::before { content: '✓ '; }
 .periodRow.catGroup.open { background: var(--surface2); border-radius: 10px; }
+.detailLine:has(.detailEdit) { grid-template-columns: auto 1fr auto 30px; }
+.detailLine .detailEdit { width: 30px; height: 30px; font-size: 13px; }
 #personalList .periodRow.totalRow { background: var(--blueBg); color: var(--blueText); }
 #personalPage .viewTab.active { background: var(--blue); color: #fff; }
 .periodRow { border-bottom: 1px solid var(--rowLine); font-size: 15px; padding: 8px 6px; }
@@ -680,7 +682,6 @@ body.personalOnly #startPurple, body.personalOnly #enterBtn { display: none !imp
 #editOverlay.show { display: flex; }
 .editWhich { font-family: var(--num); font-size: 13px; color: var(--soft); background: var(--bg); border-radius: 12px; padding: 8px 10px; text-align: center; overflow-wrap: anywhere; }
 .editWhich:empty { display: none; }
-.tapEdit { cursor: pointer; }
 /* The "כסף שנכנס" total opens and closes the income list under it */
 #listIncome.collapsed { display: none; }
 #incomeToggle { cursor: pointer; }
@@ -714,7 +715,7 @@ html[dir=ltr] #incomeToggle.hasPrice { background-image: linear-gradient(to righ
 .inlineOk, .inlineCancel { flex: 0 0 auto; width: 40px; height: 40px; padding: 0; border: none; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; }
 .inlineOk { background: var(--green); color: #062016; }
 .inlineCancel { background: var(--surface2); color: var(--soft); }
-.tapEdit.editingRow, .tapEdit.editingRow:hover { outline: 2px solid var(--violet); outline-offset: -2px; background: var(--violetBg) !important; }
+.editingRow, .editingRow:hover { outline: 2px solid var(--violet); outline-offset: -2px; background: var(--violetBg) !important; }
 .editDialog { width: min(380px, 94vw); display: flex; flex-direction: column; gap: 10px; }
 .editKind { margin: 0; }
 .editDialog.adding #editItemRow { order: -1; }
@@ -781,6 +782,19 @@ html[dir=rtl] #editAmount { text-align: end; }
 .perMsg { display: block; text-align: center; margin: 4px 0 20px; }
 /* אישי: the mic next to the title */
 .perHead { display: flex; justify-content: center; margin-bottom: 14px; }
+/* אישי page: two mics side by side (green income, red spending), smaller than the first page's */
+.perPageTitle { margin: 0 0 10px; text-align: center; color: var(--blueText); }
+.perMics { display: flex; justify-content: center; gap: 14px; margin: 0 auto 12px; direction: ltr; }
+.perMicBtn { flex: 0 1 150px; height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 22px; font: inherit; cursor: pointer; }
+.perMicBtn .micIcon { width: 46px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; }
+.perMicBtn .micIcon .ico { width: 24px; height: 24px; }
+.perMicBtn .micLabel { font-family: var(--num); font-size: 19px; font-weight: 700; }
+.perMicBtn.out { background: var(--redBg); border: 2px solid var(--red); color: var(--redText); }
+.perMicBtn.out .micIcon { background: var(--red); color: #1A0B0A; }
+.perMicBtn.in { background: var(--greenBg); border: 2px solid var(--greenLine); color: var(--greenText); }
+.perMicBtn.in .micIcon { background: var(--green); color: #062016; }
+.perMicBtn.out.listening { box-shadow: 0 0 0 7px rgba(255,107,91,0.18); animation: micPulse 1.4s ease-in-out infinite; }
+.perMicBtn.in.listening { box-shadow: 0 0 0 7px rgba(52,211,153,0.18); animation: micPulse 1.4s ease-in-out infinite; }
 .perMic { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px; border: none; border-radius: 18px; background: var(--blue); color: #fff; font: inherit; font-size: 26px; font-weight: 700; cursor: pointer; }
 .perMic .ico { width: 26px; height: 26px; }
 .perMic.listening { box-shadow: 0 0 0 6px rgba(37,99,235,0.3); animation: micPulse 1.4s ease-in-out infinite; }
@@ -1016,7 +1030,12 @@ html[dir=rtl] #editAmount { text-align: end; }
   <div class="versionTag" id="versionStart"></div></div>
 <!-- Personal page: what was said with "אישי" on the red and green mics -->
 <div id="personalPage" style="display:none">
-  <h1 class="perHead"><button class="perMic" id="perMicBtn" type="button" onclick="listenPersonal()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg><span data-t="personalPageTitle"></span></button></h1>
+  <h1 class="perPageTitle" data-t="personalPageTitle"></h1>
+  <!-- Two mics, like the first page: green = income, red = spending -->
+  <div class="perMics">
+    <button class="perMicBtn out" id="perMicOut" type="button" onclick="listenPersonal('job')"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startExpenses"></span></button>
+    <button class="perMicBtn in" id="perMicIn" type="button" onclick="listenPersonal('income')"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startIncome"></span></button>
+  </div>
   <div class="voiceWave" id="perWave" aria-hidden="true"></div>
   <div class="homeMicMsg perMicMsg" id="perMicMsg"></div>
   <div class="cards" id="personalCards"></div>
@@ -1255,7 +1274,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 53;
+const APP_VERSION = 54;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -1619,6 +1638,36 @@ function addSharedData(d) {
   return added;
 }
 
+// ===== "תשלום קבוע" / "תשלום חוזר" said anywhere in the sentence =====
+// The words are taken out (so they are not the item), and whatever the sentence adds is saved as a monthly
+// repeating payment, as if "חוזר כל חודש" was ticked. When a question is asked first (where to put it), the
+// new entries are marked once it is answered.
+const REPEAT_WORDS = /(^|[\s,.])[ולבכה]{0,2}תשלו(?:ם|מים|מי)\s+(?:קבוע|חוזר|קבועים|חוזרים)(?=$|[\s,.!?])|(^|[\s,.])(?:a\s+)?(?:repeating|recurring|monthly|fixed)\s+payments?(?=$|[\s,.!?])/gi;
+function takeRepeatWords(sentence) {
+  const text = String(sentence || '');
+  const repeat = new RegExp(REPEAT_WORDS.source, 'i').test(text);
+  return { repeat: repeat, text: repeat ? text.replace(REPEAT_WORDS, (m, a, b) => (a || b || '') + ' ').replace(/\s+/g, ' ').trim() : text };
+}
+function allEntries() {
+  const set = new Set();
+  personal.forEach(e => set.add(e));
+  businessSpend.forEach(e => set.add(e));
+  boxes.forEach(b => (b.entries || []).forEach(e => set.add(e)));
+  return set;
+}
+function voiceRepeat(sentence, msgEl, run) {
+  const r = takeRepeatWords(sentence);
+  if (!r.repeat) return run(sentence);
+  const before = allEntries();
+  run(r.text);
+  markNewRepeating(before, msgEl, 0);
+}
+function markNewRepeating(before, msgEl, tries) {
+  if (document.querySelector('[id$="Overlay"].show') && tries < 600) { setTimeout(() => markNewRepeating(before, msgEl, tries + 1), 400); return; }
+  const added = [...allEntries()].filter(e => !before.has(e));
+  added.forEach(e => setEntryRepeat(e, true));
+  if (added.length && msgEl) msgEl.textContent = (msgEl.textContent ? msgEl.textContent + ' · ' : '') + T().repeatSaved;
+}
 // ===== Repeating entries ("חוזר כל חודש") =====
 // A rule (saved as money_repeats) keeps a copy of the entry, where it lives (אישי, עסק or a card), the day of the
 // month and the last month it was added. When the app opens, every month since then is added (up to today),
@@ -1723,12 +1772,14 @@ function drawRepeats() {
     edit.className = 'edit'; edit.type = 'button'; edit.textContent = '✎'; edit.title = t.editTitle; edit.setAttribute('aria-label', t.editTitle);
     const del = document.createElement('button');
     del.className = 'del'; del.type = 'button'; del.textContent = '✕'; del.title = t.repeatStop; del.setAttribute('aria-label', t.repeatStop);
-    del.onclick = async () => {
+    del.onclick = async ev => {
+      ev.stopPropagation();
       if (!(await askConfirm(t.repeatStopSure))) return;
       saveRepeats(getRepeats().filter(x => x.id !== r.id));
       drawRepeats();
     };
-    edit.onclick = () => {
+    edit.onclick = ev => {
+      ev.stopPropagation();
       // In place: the amount and the day of the month.
       row.innerHTML = '';
       row.classList.add('editing');
@@ -1824,7 +1875,7 @@ function exportCsv() {
 // ---- Sound wave: shown while a mic is listening, and it jumps with the voice ----
 // (The level comes from the speech recognizer's own signals - speech heard, words coming in - so the mic is not
 // opened a second time, which can stop the recognizer on some phones.)
-const WAVES = [{ el: 'startWave', mics: { startBlue: 'var(--red)', startGreen: 'var(--green)' } }, { el: 'perWave', mics: { perMicBtn: 'var(--blue)' } }];
+const WAVES = [{ el: 'startWave', mics: { startBlue: 'var(--red)', startGreen: 'var(--green)' } }, { el: 'perWave', mics: { perMicOut: 'var(--red)', perMicIn: 'var(--green)' } }];
 let waveLevel = 0, waveRaf = null;
 function waveKick(v) { waveLevel = Math.min(1, Math.max(waveLevel, v)); waveWatch(); }
 function waveTick(time) {
@@ -1852,7 +1903,7 @@ function waveTick(time) {
 function waveWatch() { if (!waveRaf) waveRaf = requestAnimationFrame(waveTick); }
 // A mic turning on or off starts or stops the wave.
 const waveObserver = new MutationObserver(waveWatch);
-['startBlue', 'startGreen', 'perMicBtn'].forEach(id => waveObserver.observe(document.getElementById(id), { attributes: true, attributeFilter: ['class'] }));
+['startBlue', 'startGreen', 'perMicOut', 'perMicIn'].forEach(id => waveObserver.observe(document.getElementById(id), { attributes: true, attributeFilter: ['class'] }));
 
 // When you come back to this tab (for example after adding something on the phone), get the latest data.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && booted) runRepeats(); });
@@ -2206,6 +2257,9 @@ const TEXT = {
     category: 'קטגוריה',
     settingsBack: 'חזרה',
     repeatMonthly: 'חוזר כל חודש',
+    repeatSaved: 'נשמר כתשלום קבוע (כל חודש)',
+    sayPersonalIn: 'הכנסה: אמרו סכום ומה זה, למשל "3000 משכורת"',
+    sayPersonalOut: 'הוצאה: אמרו סכום ומה קניתם, למשל "50 שקל דלק"',
     repeatTitle: 'תשלומים קבועים',
     repeatEmpty: 'אין תשלומים קבועים. מסמנים "חוזר כל חודש" כשמוסיפים או עורכים רשומה.',
     repeatDay: d => 'כל חודש ב-' + d + ' לחודש',
@@ -2485,6 +2539,9 @@ const TEXT = {
     category: 'Category',
     settingsBack: 'Back',
     repeatMonthly: 'Repeats monthly',
+    repeatSaved: 'Saved as a repeating payment (every month)',
+    sayPersonalIn: 'Income: say an amount and what it is, for example "3000 salary"',
+    sayPersonalOut: 'Spending: say an amount and what you bought, for example "50 shekel fuel"',
     repeatTitle: 'Repeating',
     repeatEmpty: 'No repeating entries. Tick "Repeats monthly" when adding or editing an entry.',
     repeatDay: d => 'every month on day ' + d,
@@ -2694,8 +2751,10 @@ function applyLang() {
   document.getElementById('bizAddBtn').title = t.addBizSpend;
   document.getElementById('bizAddBtn').setAttribute('aria-label', t.addBizSpend);
   document.getElementById('bizMicBtn').title = t.sayBizSpend;
-  document.getElementById('perMicBtn').title = t.sayPersonal;
-  document.getElementById('perMicBtn').setAttribute('aria-label', t.sayPersonal);
+  document.getElementById('perMicIn').title = t.sayPersonalIn;
+  document.getElementById('perMicIn').setAttribute('aria-label', t.sayPersonalIn);
+  document.getElementById('perMicOut').title = t.sayPersonalOut;
+  document.getElementById('perMicOut').setAttribute('aria-label', t.sayPersonalOut);
   document.getElementById('bizMicBtn').setAttribute('aria-label', t.sayBizSpend);
   document.getElementById('jobAddBtn').setAttribute('aria-label', t.addJobSpend);
   document.getElementById('perGear').title = t.settingsBtn;
@@ -2889,12 +2948,13 @@ function loadBusiness() {
 }
 function saveBusiness() { LS.setItem('money_business', JSON.stringify(businessSpend)); }
 // ---- אישי: the mic next to the title. Spending unless "קיבלתי" says it is income; always goes to אישי ----
-function listenPersonal() {
+// kind: 'income' (green mic) or 'job' (red mic). The mic decides: green is always income, red always spending.
+function listenPersonal(kind) {
   const msg = document.getElementById('perMicMsg');
-  startVoice(document.getElementById('perMicBtn'), msg, text => {
+  startVoice(document.getElementById(kind === 'income' ? 'perMicIn' : 'perMicOut'), msg, text => {
     text = String(text || '').trim();
     if (!text) { msg.textContent = T().cantHear; return; }
-    handlePersonalOnly(text, 'job', msg);
+    voiceRepeat(text, msg, s => handlePersonalOnly(s, kind, msg, true));
   });
 }
 // ---- עסק line: the mic (say "200 דלק", or several: "200 שקל דלק 50 שקל חניה") and + (type it) ----
@@ -2902,7 +2962,7 @@ function openBusinessPanel() { if (openPanel !== 'business') { openPanel = 'busi
 function listenBusiness() {
   const t = T();
   const msg = document.getElementById('bizMsg');
-  startVoice(document.getElementById('bizMicBtn'), msg, text => {
+  startVoice(document.getElementById('bizMicBtn'), msg, said => voiceRepeat(said, msg, text => {
     text = String(text || '').trim();
     if (!text) { msg.textContent = t.cantHear; return; }
     const itemOf = s => { const it = findItem(withoutActions(s), 'business'); return it ? it.name : ''; };
@@ -2920,7 +2980,7 @@ function listenBusiness() {
     const note = spendNote(text, n, null);
     addBusinessSpend(amount, note, n);
     msg.textContent = t.addedTo + amount.toFixed(2) + ' - ' + t.kinds.business + (n || note ? ' · ' + (n || note) : '');
-  });
+  }));
 }
 function openBizAdd(prefill) {
   const t = T();
@@ -3311,7 +3371,8 @@ function drawTemplate() {
     del.title = t.removeBox;
     del.setAttribute('aria-label', t.removeBox);
     del.textContent = '✕';
-    del.onclick = async () => {
+    del.onclick = async ev => {
+      ev.stopPropagation();
       if (!(await askConfirm(T().removeItemSure))) return;
       saveItems(getItems('personal').filter(y => y.name !== it.name), 'personal');
       delete tplPrices[it.name];
@@ -3431,7 +3492,6 @@ function showEditWhich(e) {
 // isNew: a new entry (its amount starts empty, and saving adds it).
 function openEntryEditor(e, scope, canKind, onSave, rowEl, isNew) {
   closeEntryEditor();
-  closeInlineEdits();
   editing = { e: e, scope: scope, onSave: onSave, row: rowEl || null, isNew: !!isNew };
   if (rowEl) rowEl.classList.add('editingRow');
   document.getElementById('editTitle').textContent = isNew ? T().addItemTitle : T().editEntryTitle;
@@ -3508,100 +3568,17 @@ function addPersonalItem() {
   }, null, true);
   setTimeout(() => document.getElementById('editItem').focus(), 0); // start with the item
 }
-// Tapping a row (not its buttons) edits that row right where it is.
-// An expense row: its item and amount. An income row: its amount. Nothing else changes.
-function editOnTap(rowEl, e, onSave, scope) {
-  rowEl.classList.add('tapEdit');
-  rowEl.addEventListener('click', ev => {
-    if (ev.target.closest('button, input, select, a, .inlineForm')) return;
-    inlineEdit(rowEl, e, onSave, scope);
-  });
+function pencil(e, scope, onSave, rowEl) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'edit detailEdit';
+  b.textContent = '✎';
+  b.title = T().editTitle;
+  b.setAttribute('aria-label', T().editTitle);
+  b.onclick = ev => { ev.stopPropagation(); openEntryEditor(e, scope, false, onSave, rowEl); };
+  return b;
 }
-function closeInlineEdits() {
-  document.querySelectorAll('.inlineEditing').forEach(r => { r.classList.remove('inlineEditing'); const f = r.querySelector('.inlineForm'); if (f) f.remove(); });
-}
-function inlineEdit(rowEl, e, onSave, scope) {
-  const t = T();
-  closeInlineEdits();
-  scope = scope || 'business';
-  const isIn = e.kind === 'income';
-  const form = document.createElement('div');
-  form.className = 'inlineForm';
-  let itemInput = null;
-  if (!isIn) {
-    fillItemSuggest(scope);
-    itemInput = document.createElement('input');
-    itemInput.type = 'text';
-    itemInput.className = 'inlineNote';
-    itemInput.maxLength = 40;
-    itemInput.placeholder = t.colItem;
-    itemInput.setAttribute('list', 'itemSuggest');
-    itemInput.setAttribute('aria-label', t.colItem);
-    itemInput.value = e.item || '';
-  }
-  // אישי income: its description (משכורת, מתנה...) can be changed here too.
-  let descInput = null;
-  if (isIn && scope === 'personal') {
-    descInput = document.createElement('input');
-    descInput.type = 'text';
-    descInput.className = 'inlineNote';
-    descInput.maxLength = 60;
-    descInput.placeholder = t.colDesc;
-    descInput.setAttribute('aria-label', t.colDesc);
-    descInput.value = personalDesc(e);
-  }
-  const sign = document.createElement('span');
-  sign.className = 'inlineSign ' + (isIn ? 'income' : 'personal');
-  sign.textContent = isIn ? '+' : '-';
-  const amount = document.createElement('input');
-  amount.type = 'text';
-  amount.inputMode = 'decimal';
-  amount.className = 'inlineAmount ' + (isIn ? 'income' : 'personal');
-  amount.value = e.amount;
-  amount.setAttribute('aria-label', isIn ? t.kindIn : t.kindOut);
-  const ok = document.createElement('button');
-  ok.className = 'inlineOk';
-  ok.title = t.saveBtn;
-  ok.setAttribute('aria-label', t.saveBtn);
-  ok.textContent = '✓';
-  const cancel = document.createElement('button');
-  cancel.className = 'inlineCancel';
-  cancel.title = t.cancelBtn;
-  cancel.setAttribute('aria-label', t.cancelBtn);
-  cancel.textContent = '✕';
-  let saving = false;
-  const save = async () => {
-    if (saving) return;
-    const v = findAmount(amount.value);
-    if (v === null || v < 0) { amount.classList.add('bad'); amount.focus(); return; }
-    saving = true;
-    let item = '';
-    if (itemInput) item = await resolveTypedItem(scope, itemInput.value, '');
-    if (!rowEl.contains(form)) return; // closed while asking
-    e.amount = v; // only this row's own amount; it stays income or spending as it was
-    if (itemInput) setEntryItem(e, item, item ? '' : (e.cat || ''));
-    if (descInput) setPersonalDesc(e, descInput.value, personalDesc(e));
-    closeInlineEdits();
-    onSave();
-  };
-  ok.onclick = ev => { ev.stopPropagation(); save(); };
-  cancel.onclick = ev => { ev.stopPropagation(); closeInlineEdits(); };
-  [itemInput, descInput, amount].filter(Boolean).forEach(inp => inp.addEventListener('keydown', ev => {
-    if (ev.key === 'Enter') { ev.preventDefault(); save(); } // (so Enter does not also answer the question that may open)
-    if (ev.key === 'Escape') closeInlineEdits();
-  }));
-  const amountWrap = document.createElement('span');
-  amountWrap.className = 'inlineAmountWrap';
-  amountWrap.append(sign, amount);
-  if (itemInput) form.appendChild(itemInput);
-  else if (descInput) form.appendChild(descInput);
-  else { const sp = document.createElement('span'); sp.className = 'inlineSpacer'; form.appendChild(sp); }
-  form.append(amountWrap, ok, cancel);
-  rowEl.classList.add('inlineEditing');
-  rowEl.appendChild(form);
-  amount.focus();
-  amount.select();
-}
+// (Rows do nothing when tapped: an entry is edited only with its ✎ button, and ✕ only deletes.)
 
 // The items window: add an item (type it or say it), set its category, rename it or remove it.
 // scope: 'business' (ניהול כספים) or 'personal' (אישי). Each section has its own items and categories.
@@ -3740,7 +3717,8 @@ function drawItems() {
       del.title = t.removeBox;
       del.setAttribute('aria-label', t.removeBox);
       del.textContent = '✕';
-      del.onclick = async () => {
+      del.onclick = async ev => {
+        ev.stopPropagation();
         if (!(await askConfirm(T().removeItemSure))) return;
         saveItems(getItems().filter(y => y.name !== it.name));
         drawItems();
@@ -3833,7 +3811,7 @@ function renderPeriodCategories(box, entries, view, o) {
         line.className = 'detailLine';
         const extra = o.extraOf ? o.extraOf(e) : '';
         line.append(cell(e.date || ''), cell((o.nameOf(e) || e.cat || t.noItem) + (extra ? ' · ' + extra : '')), cell(o.sign(e) + e.amount.toFixed(2), 'detailAmount'));
-        if (o.onSave) editOnTap(line, e, o.onSave, o.scope);
+        if (o.onSave) line.appendChild(pencil(e, o.scope, o.onSave, line));
         detail.appendChild(line);
       });
       box.appendChild(detail);
@@ -3962,12 +3940,11 @@ function renderPersonalPage() {
       edit.title = t.editTitle;
       edit.textContent = '✎';
       const saveP = () => { savePersonal(); renderPersonalPage(); };
-      edit.onclick = () => openEntryEditor(p, 'personal', false, saveP, line);
-      editOnTap(line, p, saveP, 'personal');
+      edit.onclick = ev => { ev.stopPropagation(); openEntryEditor(p, 'personal', false, saveP, line); };
       const del = document.createElement('button');
       del.className = 'del';
       del.textContent = '✕';
-      del.onclick = () => { personal = personal.filter(x => x !== p); savePersonal(); renderPersonalPage(); };
+      del.onclick = ev => { ev.stopPropagation(); personal = personal.filter(x => x !== p); savePersonal(); renderPersonalPage(); };
       const desc = personalDesc(p);
       const noteCell = cell(desc, 'perNote');
       const tag = itemTag(p, 'personal');
@@ -4232,12 +4209,11 @@ function renderBusiness() {
     edit.title = t.editTitle;
     edit.textContent = '✎';
     const saveB = () => { saveBusiness(); renderBusiness(); };
-    edit.onclick = () => openEntryEditor(x, 'business', false, saveB, row);
-    editOnTap(row, x, saveB);
+    edit.onclick = ev => { ev.stopPropagation(); openEntryEditor(x, 'business', false, saveB, row); };
     const del = document.createElement('button');
     del.className = 'del';
     del.textContent = '\u2715';
-    del.onclick = () => { businessSpend = businessSpend.filter(y => y !== x); saveBusiness(); renderBusiness(); };
+    del.onclick = ev => { ev.stopPropagation(); businessSpend = businessSpend.filter(y => y !== x); saveBusiness(); renderBusiness(); };
     const tools = document.createElement('div');
     tools.className = 'bizTools';
     tools.append(amt, edit, del);
@@ -4412,7 +4388,7 @@ function renderSummaries() {
             const line = document.createElement('div');
             line.className = 'detailLine';
             line.append(cell(e.date || ''), cell(withoutCardName(shownNote(e), boxes.find(x => x.id === id)) + (itemTag(e) ? ' · ' + itemTag(e) : '')), cell('-' + e.amount.toFixed(2), 'detailAmount'));
-            editOnTap(line, e, () => { saveBoxes(); renderHome(); renderSummaries(); });
+            line.appendChild(pencil(e, 'business', () => { saveBoxes(); renderHome(); renderSummaries(); }, line));
             detail.appendChild(line);
           });
           // Last line: the total of this card's job spending in this period.
@@ -4875,7 +4851,7 @@ function makeRow(e, i) {
   const del = document.createElement('button');
   del.className = 'del';
   del.textContent = '\u2715';
-  del.onclick = () => { box.entries.splice(i, 1); saveBoxes(); render(); };
+  del.onclick = ev => { ev.stopPropagation(); box.entries.splice(i, 1); saveBoxes(); render(); };
   const edit = document.createElement('button');
   edit.className = 'edit';
   edit.title = T().editTitle;
@@ -4887,8 +4863,7 @@ function makeRow(e, i) {
     renderSummaries();
     heard.textContent = T().corrected + e.amount.toFixed(2);
   };
-  edit.onclick = () => openEntryEditor(e, 'business', false, saveCard, li);
-  editOnTap(li, e, saveCard);
+  edit.onclick = ev => { ev.stopPropagation(); openEntryEditor(e, 'business', false, saveCard, li); };
   li.append(text, amt, edit, del);
   return li;
 }
@@ -5745,7 +5720,6 @@ function resetPageState() {
   closeBizAdd();
   document.getElementById('bizMsg').textContent = '';
   closeEntryEditor();
-  closeInlineEdits();
   document.getElementById('perMsg').textContent = '';
   document.getElementById('perMicMsg').textContent = '';
   closeSettings();
@@ -5803,7 +5777,7 @@ function closeApp() {
 // The microphone listens in the language you picked with the language button.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function listen() {
-  startVoice(document.getElementById('micBtn'), heard, handleText);
+  startVoice(document.getElementById('micBtn'), heard, text => voiceRepeat(text, heard, handleText));
 }
 
 // Home microphone: say an amount and a name, like "100 David". The amount goes to that box's job spending.
@@ -5989,14 +5963,17 @@ function chooseTarget(sentence, amount, kind, msg, item) {
 function incomeDesc(text) {
   return spendNote(text, '', null) || incomeWordIn(text);
 }
-function handlePersonalOnly(sentence, kind, msg) {
+// forced: the mic decides income or spending (the אישי page mics); otherwise the words can change it.
+function handlePersonalOnly(sentence, kind, msg, forced) {
   const t = T();
   sentence = markItemDigits(sentence);
   const first = findAmount(sentence);
   if (first === null) { msg.textContent = t.heardWord + ' "' + sentence + '"'; return; }
-  kind = sentenceAction(sentence) || kind;
-  // An income word (משכורת, בונוס, מתנה...) makes it income, even from the spending mic.
-  if (incomeWordIn(sentence) && sentenceAction(sentence) !== 'job') kind = 'income';
+  if (!forced) {
+    kind = sentenceAction(sentence) || kind;
+    // An income word (משכורת, בונוס, מתנה...) makes it income, even from the spending mic.
+    if (incomeWordIn(sentence) && sentenceAction(sentence) !== 'job') kind = 'income';
+  }
   const spend = kind !== 'income';
   const segs = splitItems(sentence) || [{ text: sentence, amount: first }];
   const added = [];
@@ -6024,6 +6001,10 @@ function handlePersonalOnly(sentence, kind, msg) {
 
 // kind: 'job' (home mic and red start mic) or 'income' (green start mic).
 function handleHomeText(sentence, kind, msgEl) {
+  const msg = msgEl || document.getElementById('homeMicMsg');
+  voiceRepeat(sentence, msg, s => handleHomeTextNow(s, kind, msgEl));
+}
+function handleHomeTextNow(sentence, kind, msgEl) {
   kind = kind || 'job';
   const msg = msgEl || document.getElementById('homeMicMsg');
   sentence = markItemDigits((sentence || '').trim());

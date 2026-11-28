@@ -430,6 +430,12 @@ button.edit:hover { background: var(--hover); color: var(--text); }
 .perLine { border-bottom: 1px solid var(--rowLine); padding: 10px 6px; }
 .perLine .perDate { color: var(--muted); font-size: 12px; }
 .perLine strong { font-family: var(--num); }
+/* אישי tables: date | description | amount | ✎ | ✕, the same columns in every row and in the header */
+.perLine { grid-template-columns: 84px minmax(0, 1fr) minmax(76px, auto) 36px 36px; }
+.perLine .perDate { font-weight: 600; }
+.perLine strong { justify-self: end; }
+.perLine.perHeadRow { border-bottom: 1px solid var(--line); padding-top: 4px; padding-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.perLine.perHeadRow .perHeadAmount { justify-self: end; }
 .perTotal { background: var(--blueBg); border-bottom: none; border-radius: 12px; color: var(--blueText); padding: 8px 4px; }
 .perTotal span { color: var(--muted); }
 
@@ -937,6 +943,7 @@ html[dir=rtl] #editAmount { text-align: end; }
     <label class="editField"><span data-t="colAmount"></span><input type="text" id="editAmount" inputmode="decimal" autocomplete="off"></label>
     <label class="editField"><span data-t="editDate"></span><input type="date" id="editDate"></label>
     <label class="editField" id="editItemRow"><span data-t="colItem"></span><input type="text" id="editItem" list="itemSuggest" maxlength="40" autocomplete="off" oninput="showEditCat()"></label>
+    <label class="editField" id="editDescRow"><span data-t="colDesc"></span><input type="text" id="editDesc" maxlength="60" autocomplete="off"></label>
     <label class="editField" id="editCatRow"><span data-t="category"></span><select id="editCat"></select></label>
     <div class="nameMicMsg" id="editMsg"></div>
     <div class="dialogButtons">
@@ -1048,7 +1055,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 42;
+const APP_VERSION = 43;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -1500,6 +1507,8 @@ const TEXT = {
     category: 'קטגוריה',
     colItem: 'פריט',
     colAmount: 'סכום',
+    colDesc: 'תיאור',
+    colDate: 'תאריך',
     closeBtn: 'סגירה',
     sayItemHint: 'הקלידו או אמרו פריט. אפשר לומר גם קטגוריה, למשל "סיליקון חומרים".',
     tryAgain: 'נסו שוב',
@@ -1720,6 +1729,8 @@ const TEXT = {
     category: 'Category',
     colItem: 'Item',
     colAmount: 'Amount',
+    colDesc: 'Description',
+    colDate: 'Date',
     closeBtn: 'Close',
     sayItemHint: 'Type or say an item. You can also say its category, for example "silicone materials".',
     tryAgain: 'Try again',
@@ -2511,6 +2522,10 @@ function openEntryEditor(e, scope, canKind, onSave, rowEl, isNew) {
   document.getElementById('editDate').value = entryDay(e);
   document.getElementById('editItemRow').style.display = spend ? '' : 'none';
   document.getElementById('editItem').value = spend ? (e.item || '') : '';
+  // אישי: the description shown in its tables (what the amount was for), for income and spending.
+  const withDesc = scope === 'personal' && !isNew;
+  document.getElementById('editDescRow').style.display = withDesc ? '' : 'none';
+  document.getElementById('editDesc').value = withDesc ? personalDesc(e) : '';
   fillItemSuggest(scope);
   fillEditCats(scope, e.cat || '');
   document.getElementById('editMsg').textContent = '';
@@ -2538,6 +2553,7 @@ async function saveEntryEditor() {
   if (amount === null || amount < 0 || (ed.isNew && amount === 0)) { document.getElementById('editMsg').textContent = T().amountBad; return; }
   const day = document.getElementById('editDate').value;
   const cat = document.getElementById('editCat').value;
+  const descBefore = ed.scope === 'personal' ? personalDesc(e) : '';
   const item = e.kind !== 'income' ? await resolveTypedItem(ed.scope, document.getElementById('editItem').value, cat) : '';
   if (editing !== ed) return; // closed while asking
   e.amount = amount;
@@ -2547,11 +2563,13 @@ async function saveEntryEditor() {
     e.date = new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString();
   }
   if (e.kind !== 'income') setEntryItem(e, item, item && itemInList(ed.scope, item) ? '' : cat);
+  if (ed.scope === 'personal' && !ed.isNew) setPersonalDesc(e, document.getElementById('editDesc').value, descBefore);
   closeEntryEditor();
   ed.onSave();
 }
 document.getElementById('editAmount').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); saveEntryEditor(); } });
 document.getElementById('editItem').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); saveEntryEditor(); } });
+document.getElementById('editDesc').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); saveEntryEditor(); } });
 
 // אישי: "הוספת פריט" - type or pick an item, its amount (and the date), and it is added as personal spending.
 function addPersonalItem() {
@@ -2598,6 +2616,17 @@ function inlineEdit(rowEl, e, onSave, scope) {
     itemInput.setAttribute('aria-label', t.colItem);
     itemInput.value = e.item || '';
   }
+  // אישי income: its description (משכורת, מתנה...) can be changed here too.
+  let descInput = null;
+  if (isIn && scope === 'personal') {
+    descInput = document.createElement('input');
+    descInput.type = 'text';
+    descInput.className = 'inlineNote';
+    descInput.maxLength = 60;
+    descInput.placeholder = t.colDesc;
+    descInput.setAttribute('aria-label', t.colDesc);
+    descInput.value = personalDesc(e);
+  }
   const sign = document.createElement('span');
   sign.className = 'inlineSign ' + (isIn ? 'income' : 'personal');
   sign.textContent = isIn ? '+' : '-';
@@ -2628,12 +2657,13 @@ function inlineEdit(rowEl, e, onSave, scope) {
     if (!rowEl.contains(form)) return; // closed while asking
     e.amount = v; // only this row's own amount; it stays income or spending as it was
     if (itemInput) setEntryItem(e, item, item ? '' : (e.cat || ''));
+    if (descInput) setPersonalDesc(e, descInput.value, personalDesc(e));
     closeInlineEdits();
     onSave();
   };
   ok.onclick = ev => { ev.stopPropagation(); save(); };
   cancel.onclick = ev => { ev.stopPropagation(); closeInlineEdits(); };
-  [itemInput, amount].filter(Boolean).forEach(inp => inp.addEventListener('keydown', ev => {
+  [itemInput, descInput, amount].filter(Boolean).forEach(inp => inp.addEventListener('keydown', ev => {
     if (ev.key === 'Enter') { ev.preventDefault(); save(); } // (so Enter does not also answer the question that may open)
     if (ev.key === 'Escape') closeInlineEdits();
   }));
@@ -2641,6 +2671,7 @@ function inlineEdit(rowEl, e, onSave, scope) {
   amountWrap.className = 'inlineAmountWrap';
   amountWrap.append(sign, amount);
   if (itemInput) form.appendChild(itemInput);
+  else if (descInput) form.appendChild(descInput);
   else { const sp = document.createElement('span'); sp.className = 'inlineSpacer'; form.appendChild(sp); }
   form.append(amountWrap, ok, cancel);
   rowEl.classList.add('inlineEditing');
@@ -2939,6 +2970,10 @@ function renderPersonalPage() {
     const k = periodKey(d, personalView);
     (periods[k] = periods[k] || []).push(p);
   });
+  const headRow = document.createElement('div');
+  headRow.className = 'perLine perHeadRow';
+  headRow.append(cell(t.colDate), cell(t.colDesc), cell(t.colAmount, 'perHeadAmount'), cell(''), cell(''));
+  box.appendChild(headRow);
   Object.keys(periods).sort().reverse().forEach((k, idx) => {
     // Same as the job summary: only the newest date bar is open until you click.
     const foldKey = 'personal|' + personalOpen + '|' + personalView + '|' + k;
@@ -2968,7 +3003,7 @@ function renderPersonalPage() {
       del.className = 'del';
       del.textContent = '✕';
       del.onclick = () => { personal = personal.filter(x => x !== p); savePersonal(); renderPersonalPage(); };
-      const noteCell = cell(shownNote(p), 'perNote');
+      const noteCell = cell(personalDesc(p), 'perNote');
       if (itemTag(p, 'personal')) noteCell.appendChild(cell(itemTag(p, 'personal'), 'itemChip'));
       line.append(cell(p.date || '', 'perDate'), noteCell, amt, edit, del);
       box.appendChild(line);
@@ -3913,6 +3948,45 @@ function shownNote(e) {
   if (e.item) return e.item;
   return e.note || '';
 }
+// אישי: what an amount was for, in the description column. Typed (or said) text is kept in "desc";
+// without it, spending shows its item or text as before, and income its saved text.
+function personalDesc(e) {
+  if (typeof e.desc === 'string') return e.desc;
+  return e.kind === 'income' ? (e.note ? incomeDesc(e.note) : '') : shownNote(e); // (older income kept the whole sentence)
+}
+// Saves the description typed in an edit box. Unchanged: nothing is saved, so it keeps following the item.
+function setPersonalDesc(e, value, before) {
+  const v = String(value || '').trim();
+  if (v === String(before || '').trim()) return;
+  delete e.desc;
+  if (v !== personalDesc(e)) e.desc = v;
+}
+// ---- Income words: a sentence with one of them is income in אישי, even from the spending mic ----
+// Matched after the punctuation is taken away, with ו/ל/מ/ב/ה in front allowed ("המשכורת", "לבונוס").
+const INCOME_WORDS = [
+  'החזר מס', 'ביטוח לאומי', 'דמי אבטלה', 'דמי לידה',
+  'משכורת', 'שכר', 'בונוס', 'החזר', 'מתנה', 'קצבה', 'מענק', 'פנסיה', 'ריבית', 'דיבידנד', 'הכנסה', 'קיבלתי',
+  'tax refund', 'national insurance', 'unemployment benefits', 'maternity pay',
+  'salary', 'wage', 'wages', 'paycheck', 'bonus', 'refund', 'gift', 'allowance', 'benefit', 'benefits', 'grant',
+  'pension', 'interest', 'dividend', 'dividends', 'income', 'received'
+];
+function incomeWordTokens(sentence) {
+  return String(sentence || '').toLowerCase()
+    .replace(/[.,!?;:"'`()\[\]{}\-–—_/\\״׳،؟…]/g, ' ')
+    .split(/\s+/).filter(Boolean);
+}
+// The income word said (as written in the list above), or ''. Longer phrases win ("החזר מס" before "החזר").
+function incomeWordIn(sentence) {
+  const words = incomeWordTokens(sentence);
+  const bare = (w, target) => w === target || (/[\u0590-\u05FF]/.test(target) && new RegExp('^[ולמבה]{1,2}' + target + '$').test(w));
+  for (const phrase of INCOME_WORDS) {
+    const parts = phrase.split(' ');
+    for (let i = 0; i + parts.length <= words.length; i++) {
+      if (bare(words[i], parts[0]) && parts.slice(1).every((p, j) => words[i + 1 + j] === p)) return phrase;
+    }
+  }
+  return '';
+}
 // The small tag under a spending entry: its category (the text already is the item).
 function itemTag(e, scope) { return e.item ? itemCategory(e.item, scope) : (e.cat || ''); }
 
@@ -4738,15 +4812,28 @@ function chooseTarget(sentence, amount, kind, msg, item) {
 
 // אישי בלבד: every amount said goes to אישי (the green mic as income, the red one as spending,
 // unless "קיבלתי" / "שילמתי" says otherwise). Several amounts with "שקל" are each their own line.
+// The description of personal income: the words said besides the amount ("משכורת", "מתנה מאמא"),
+// or the income word itself when nothing else was said ("קיבלתי 200" -> "קיבלתי").
+function incomeDesc(text) {
+  return spendNote(text, '', null) || incomeWordIn(text);
+}
 function handlePersonalOnly(sentence, kind, msg) {
   const t = T();
   const first = findAmount(sentence);
   if (first === null) { msg.textContent = t.heardWord + ' "' + sentence + '"'; return; }
   kind = sentenceAction(sentence) || kind;
+  // An income word (משכורת, בונוס, מתנה...) makes it income, even from the spending mic.
+  if (incomeWordIn(sentence)) kind = 'income';
   const spend = kind !== 'income';
   const segs = splitItems(sentence) || [{ text: sentence, amount: first }];
   const added = [];
   segs.slice().reverse().forEach(sg => { // in reverse, so the first one said is on top of the list
+    if (!spend) {
+      const desc = incomeDesc(segs.length > 1 ? sg.text : sentence);
+      addPersonalEntry('income', sg.amount, desc, '', '');
+      added.unshift({ amount: sg.amount.toFixed(2), what: desc });
+      return;
+    }
     const plain = withoutActions(sg.text);
     const itemP = findItem(plain, 'personal'), itemB = findItem(plain, 'business');
     const catP = findCategoryWord(plain, 'personal'), catB = findCategoryWord(plain, 'business');
@@ -4800,8 +4887,9 @@ function handleHomeText(sentence, kind, msgEl) {
   }
   // An amount followed by "אישי" goes to the personal record instead of a card.
   if (wantsPersonal(sentence)) {
-    item = itemP ? itemP.name : item;
-    addPersonalEntry(kind, amount, kind === 'income' ? '' : spendNote(sentence, item, null), item, item ? '' : (catP || catB || {}).name);
+    if (incomeWordIn(sentence)) { kind = 'income'; item = ''; } // משכורת, בונוס...: income
+    item = kind === 'income' ? '' : (itemP ? itemP.name : item);
+    addPersonalEntry(kind, amount, kind === 'income' ? incomeDesc(sentence) : spendNote(sentence, item, null), item, item ? '' : (catP || catB || {}).name);
     msg.textContent = T().addedTo + amount.toFixed(2) + ' - ' + (kind === 'income' ? T().personalInKind : T().personalOutKind) + (item ? ' · ' + item : '');
     return;
   }

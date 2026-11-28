@@ -750,11 +750,11 @@ html[dir=rtl] #editAmount { text-align: end; }
 .chartCard { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px; }
 .chartTitle { font-size: 16px; font-weight: 700; margin-bottom: 8px; text-align: center; }
 .chartEmpty { color: var(--muted); font-size: 14px; }
-.pieSvg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto 8px; }
+.pieSvg { display: block; width: 100%; height: auto; margin: 0 auto 8px; }
 .pieLeader { fill: none; stroke-width: 1; opacity: 0.8; }
-.pieLabelName { fill: var(--text); font-size: 12.5px; font-weight: 600; }
+.pieLabelName { fill: var(--text); font-size: 15px; font-weight: 600; font-family: Heebo, Arial, sans-serif; }
 .pieLabelName.picked { text-decoration: underline; }
-.pieLabelValue { fill: var(--muted); font-size: 11.5px; font-family: var(--num); }
+.pieLabelValue { fill: var(--soft); font-size: 13.5px; font-family: var(--num); }
 .chartCard .chartLegend.inline { justify-content: center; }
 .chartInfo { justify-content: center; text-align: center; }
 .chartLine { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -769,8 +769,8 @@ html[dir=rtl] #editAmount { text-align: end; }
 .pieHit, .barHit { cursor: pointer; fill: transparent; }
 .pieGap { stroke: var(--surface); stroke-width: 2.5; pointer-events: none; }
 .pieSlice, .pieCenterLabel, .pieCenterValue { pointer-events: none; }
-.pieCenterLabel { fill: var(--muted); font-size: 13px; text-anchor: middle; }
-.pieCenterValue { fill: var(--text); font-size: 22px; font-weight: 700; text-anchor: middle; font-family: var(--num); }
+.pieCenterLabel { fill: var(--muted); font-size: 12px; text-anchor: middle; }
+.pieCenterValue { fill: var(--text); font-size: 18px; font-weight: 700; text-anchor: middle; font-family: var(--num); }
 .chartLegend { display: flex; flex-direction: column; gap: 2px; }
 .chartLegend.inline { flex-direction: row; gap: 16px; margin-bottom: 6px; }
 .legendRow { display: grid; grid-template-columns: 12px 1fr auto 44px; gap: 8px; align-items: center; padding: 6px 4px; border: none; border-radius: 10px; background: none; font: inherit; color: var(--text); text-align: start; cursor: pointer; }
@@ -1291,7 +1291,7 @@ html[dir=rtl] #editAmount { text-align: end; }
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 56;
+const APP_VERSION = 57;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -4006,6 +4006,17 @@ function renderPersonalPage() {
   });
 }
 
+// The width a text takes in a font (to fit pie labels inside the screen); shortened with "…" when needed.
+const PIE_NAME_FONT = '600 15px Heebo, Arial, sans-serif';
+let measureCtx = null;
+function fitText(text, maxWidth, font) {
+  if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+  measureCtx.font = font;
+  if (measureCtx.measureText(text).width <= maxWidth) return text;
+  let s = text;
+  while (s.length > 1 && measureCtx.measureText(s + '…').width > maxWidth) s = s.slice(0, -1);
+  return s.trim() + '…';
+}
 // ---- אישי: "גרפים" - where the money goes (by category) and income vs spending per month ----
 // Category colors: a fixed order, checked for color-blind readers on both the dark and the light background.
 const CHART_COLORS = {
@@ -4048,8 +4059,13 @@ function renderPersonalCharts() {
   if (!total) pieCard.appendChild(cell(t.noPersonal, 'chartEmpty'));
   else {
     // The ring in the middle; each name sits outside with a thin line from its slice (name and amount).
-    const W = 400, H = 260, cx = W / 2, cy = H / 2, r = 60, w = 26;
+    // Drawn at the card's real width, so the label sizes are the sizes seen on the phone.
+    const W = Math.max(240, Math.min(480, (box.clientWidth || 360) - 30));
+    const r = Math.round(Math.min(56, W * 0.13)), w = 20;
+    const perSide = Math.ceil(slices.length / 2);
+    const H = Math.max(230, perSide * 44 + 40), cx = W / 2, cy = H / 2;
     const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'pieSvg', role: 'img', 'aria-label': t.chartWhere, direction: 'ltr' });
+    svg.style.maxWidth = W + 'px';
     let a0 = -Math.PI / 2;
     const labels = [];
     slices.forEach((s, i) => {
@@ -4078,7 +4094,7 @@ function renderPersonalCharts() {
     }
     // Each name goes on the side its slice faces. If one side has too many, the ones nearest the top or bottom
     // move to the other side. Then the names on a side are spread so they never sit on each other.
-    const GAP = 31, TOP = 16, BOTTOM = H - 18;
+    const GAP = 44, TOP = 22, BOTTOM = H - 22;
     const half = Math.ceil(labels.length / 2);
     [true, false].forEach(side => {
       const mine = labels.filter(l => l.right === side);
@@ -4086,31 +4102,31 @@ function renderPersonalCharts() {
     });
     [true, false].forEach(side => {
       const list = labels.filter(l => l.right === side);
-      list.forEach(l => { l.y = cy + (r + w / 2 + 26) * Math.sin(l.mid); });
+      list.forEach(l => { l.y = cy + (r + w / 2 + 30) * Math.sin(l.mid); });
       list.sort((x, y) => x.y - y.y);
       for (let k = 1; k < list.length; k++) if (list[k].y - list[k - 1].y < GAP) list[k].y = list[k - 1].y + GAP;
       const over = list.length ? list[list.length - 1].y - BOTTOM : 0;
       if (over > 0) list.forEach(l => { l.y -= over; });
       if (list.length && list[0].y < TOP) { const up = TOP - list[0].y; list.forEach(l => { l.y += up; }); }
-      const colX = side ? cx + r + w / 2 + 26 : cx - r - w / 2 - 26;
+      const colX = side ? cx + r + w / 2 + 18 : cx - r - w / 2 - 18;
       list.forEach(l => {
         // a short line straight out of the slice, then to the name's line, then along it
         const e1 = r + w / 2 + 2, e2 = r + w / 2 + 12;
         const x1 = cx + e1 * Math.cos(l.mid), y1 = cy + e1 * Math.sin(l.mid);
         const x2 = cx + e2 * Math.cos(l.mid), y2 = cy + e2 * Math.sin(l.mid);
-        const endX = colX + (side ? 10 : -10);
+        const endX = colX + (side ? 8 : -8);
         svg.appendChild(svgEl('polyline', { points: [x1, y1, x2, y2, colX, l.y, endX, l.y].map(v => v.toFixed(1)).join(' ').replace(/(\S+) (\S+)( |$)/g, '$1,$2$3'), class: 'pieLeader', stroke: l.s.color }));
         const tx = side ? endX + 4 : endX - 4, anchor = side ? 'start' : 'end';
-        const n = svgEl('text', { x: tx, y: l.y - 2, 'text-anchor': anchor, class: 'pieLabelName' + (chartPick.pie === l.i ? ' picked' : '') });
-        n.textContent = l.s.name.length > 13 ? l.s.name.slice(0, 12) + '…' : l.s.name;
-        const v = svgEl('text', { x: tx, y: l.y + 13, 'text-anchor': anchor, class: 'pieLabelValue' });
+        const n = svgEl('text', { x: tx, y: l.y - 3, 'text-anchor': anchor, class: 'pieLabelName' + (chartPick.pie === l.i ? ' picked' : '') });
+        n.textContent = fitText(l.s.name, (side ? W - tx : tx) - 4, PIE_NAME_FONT); // shortened only if it does not fit
+        const v = svgEl('text', { x: tx, y: l.y + 15, 'text-anchor': anchor, class: 'pieLabelValue' });
         v.textContent = money0(l.s.value) + ' ₪';
         svg.append(n, v);
       });
     });
     const pick = chartPick.pie !== null ? slices[chartPick.pie] : null;
-    const c1 = svgEl('text', { x: cx, y: cy - 3, class: 'pieCenterLabel' }); c1.textContent = pick ? Math.round(pick.value / total * 100) + '%' : t.chartSpent;
-    const c2 = svgEl('text', { x: cx, y: cy + 17, class: 'pieCenterValue' }); c2.textContent = money0(pick ? pick.value : total);
+    const c1 = svgEl('text', { x: cx, y: cy - 4, class: 'pieCenterLabel' }); c1.textContent = pick ? Math.round(pick.value / total * 100) + '%' : t.totalLabel;
+    const c2 = svgEl('text', { x: cx, y: cy + 15, class: 'pieCenterValue' }); c2.textContent = money0(pick ? pick.value : total);
     svg.append(c1, c2);
     pieCard.appendChild(svg);
     // The legend is also the table: name, amount and share of each part.
@@ -4198,8 +4214,13 @@ function renderPersonalCharts() {
   // 3. Lines over time: income (green) and spending (red). By day in the daily view (last 30 days), otherwise by month (last 12).
   const daily = personalView === 'day';
   const pts = [];
-  if (daily) for (let i = 29; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); pts.push({ key: dayKey(d), date: d, income: 0, out: 0 }); }
-  else for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); pts.push({ key: periodKey(d, 'month'), date: d, income: 0, out: 0 }); }
+  // From the first income or spending ever recorded up to today (oldest on the left), by day or by month.
+  const firstDate = personal.reduce((min, p) => { const d = entryDate(p); return d && (!min || d < min) ? d : min; }, null);
+  if (firstDate) {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (daily) for (let d = new Date(firstDate.getFullYear(), firstDate.getMonth(), firstDate.getDate()); d <= today; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) pts.push({ key: dayKey(d), date: d, income: 0, out: 0 });
+    else for (let d = new Date(firstDate.getFullYear(), firstDate.getMonth(), 1); d <= today; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) pts.push({ key: periodKey(d, 'month'), date: d, income: 0, out: 0 });
+  }
   const idx = {};
   pts.forEach((pt, i) => { idx[pt.key] = i; });
   personal.forEach(p => {
@@ -4221,6 +4242,7 @@ function renderPersonalCharts() {
     legend3.appendChild(it);
   });
   lineCard.appendChild(legend3);
+  if (!pts.length) { lineCard.appendChild(cell(t.noPersonal, 'chartEmpty')); box.appendChild(lineCard); return; }
   const lmax = Math.max(1, ...pts.map(x => Math.max(x.income, x.out)));
   const lstep = Math.pow(10, Math.floor(Math.log10(lmax)));
   const ltop = Math.ceil(lmax / lstep) * lstep;
@@ -4235,7 +4257,7 @@ function renderPersonalCharts() {
   }
   const X = i => lL + (pts.length === 1 ? lw / 2 : lw * i / (pts.length - 1));
   const Y = v => lT + lh - v / ltop * lh;
-  const every = daily ? 7 : 2;
+  const every = Math.max(1, Math.ceil(pts.length / (daily ? 5 : 6))); // about 5-6 dates under the line
   pts.forEach((pt, i) => {
     if ((pts.length - 1 - i) % every) return; // a label every few points, always the last one
     const lab = svgEl('text', { x: X(i), y: LH - 7, class: 'axisLabel' + (chartPick.line === i ? ' picked' : ''), 'text-anchor': i === pts.length - 1 ? 'end' : i === 0 ? 'start' : 'middle' });
@@ -4245,6 +4267,7 @@ function renderPersonalCharts() {
   if (chartPick.line !== null && chartPick.line !== undefined && pts[chartPick.line]) svg3.appendChild(svgEl('line', { x1: X(chartPick.line), x2: X(chartPick.line), y1: lT, y2: lT + lh, class: 'crossLine' }));
   [['income', 'lineIn'], ['out', 'lineOut']].forEach(([k, cls]) => {
     svg3.appendChild(svgEl('polyline', { points: pts.map((pt, i) => X(i).toFixed(1) + ',' + Y(pt[k]).toFixed(1)).join(' '), class: 'chartLine ' + cls }));
+    if (pts.length === 1) svg3.appendChild(svgEl('circle', { cx: X(0), cy: Y(pts[0][k]), r: 4.5, class: 'lineDot ' + cls })); // one point: a dot
     if (chartPick.line !== null && chartPick.line !== undefined && pts[chartPick.line]) svg3.appendChild(svgEl('circle', { cx: X(chartPick.line), cy: Y(pts[chartPick.line][k]), r: 4.5, class: 'lineDot ' + cls }));
   });
   pts.forEach((pt, i) => {

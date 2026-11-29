@@ -1337,7 +1337,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 65;
+const APP_VERSION = 66;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -2455,6 +2455,11 @@ const TEXT = {
     yesNoHint: 'אפשר גם לומר "כן" או "לא".',
     newCustomerAsk: (name, what) => 'אין "' + name + '". לפתוח כרטיס חדש?\n(' + what + ')',
     newCustomerAdded: 'נפתח לקוח חדש: ',
+    quoteSaved: (amount, card) => 'הצעת עבודה נשמרה: ' + amount + ' ₪ (' + card + ')',
+    quoteWhat: amount => 'הצעת עבודה ' + amount + ' ₪',
+    quotePick: (heardText, amount) => 'שמעתי: "' + heardText + '"\nהצעת עבודה ' + amount + ' ₪ - לאיזה כרטיס?',
+    quoteNoAmount: 'לא שמעתי סכום להצעה.',
+    quoteNoCard: 'אין כרטיס עבודה פתוח. פתחו כרטיס או אמרו שם, למשל "הצעת עבודה 5000 לדוד".',
     cancelledMsg: 'בוטל. שום דבר לא נוסף.',
     vatSwitch: 'עוסק מורשה',
     vatSwitchNote: 'מציג תיבת מע"מ 18%. כבוי = עוסק פטור',
@@ -2744,6 +2749,11 @@ const TEXT = {
     yesNoHint: 'You can also say "yes" or "no".',
     newCustomerAsk: (name, what) => 'There is no "' + name + '". Open a new card?\n(' + what + ')',
     newCustomerAdded: 'New customer opened: ',
+    quoteSaved: (amount, card) => 'Job quote saved: ' + amount + ' ₪ (' + card + ')',
+    quoteWhat: amount => 'job quote ' + amount + ' ₪',
+    quotePick: (heardText, amount) => 'I heard: "' + heardText + '"\nJob quote ' + amount + ' ₪ - for which card?',
+    quoteNoAmount: 'I did not hear an amount for the quote.',
+    quoteNoCard: 'No open job card. Open a card or say a name, for example "job quote 5000 David".',
     cancelledMsg: 'Cancelled. Nothing was added.',
     vatSwitch: 'Licensed dealer (עוסק מורשה)',
     vatSwitchNote: 'Shows an 18% VAT box. Off = exempt dealer (עוסק פטור)',
@@ -5621,6 +5631,8 @@ function handleText(sentence) {
   if (!sentence) return;
   const t = T();
   const here = { b: cur(), i: boxes.indexOf(cur()) };
+  // "הצעת עבודה 8000" on the card's mic: this card's job price (or another card's, when its name is said)
+  if (QUOTE_RE.test(sentence)) { const other = findNamedCard(sentence.replace(QUOTE_RE, ' ')); setQuote(sentence, heard, other ? other.c : here); return; }
   // 1. The card's name first: this card or another one; then it is taken out of the sentence.
   const named = findNamedCard(sentence);
   if (named && !(saysBusiness(named.rest) && (sentenceAction(named.rest) || 'job') === 'job')) {
@@ -6327,6 +6339,33 @@ function handlePersonalOnly(sentence, kind, msg, forced) {
   else msg.textContent = t.addedTo + added[0].amount + ' - ' + kindText + (added[0].what ? ' · ' + added[0].what : '');
 }
 
+// ===== הצעת עבודה (job quote), as in מלאכת סופר =====
+// "הצעת עבודה 8000 לדוד", "הצעת מחיר 5000 יפית", "הצעה 3000" (also "ההצעה", "בהצעת מחיר"...): the amount is the card's
+// job price (the money-in box then fills as it is paid), not money in. On the first page's mics the name says which
+// card (a new name: asks to open a new card; no name: asks which card). On a card's own mic it is that card.
+const QUOTE_RE = /(^|\s)[והבל]{0,2}הצע(?:ת|ה|ות)(?:\s+ה?(?:מחיר|עבודה))?(?=[\s:,.\-]|$)|(^|\s)(?:job\s+quote|price\s+quote|quote|full\s+price)(?=[\s:,.\-]|$)/i;
+function setQuote(sentence, msg, card) {
+  const t = T();
+  const rest = sentence.replace(QUOTE_RE, ' ').replace(/\s+/g, ' ').trim();
+  const amount = findAmount(rest);
+  if (amount === null || amount <= 0) { msg.textContent = t.heardWord + ' "' + sentence + '". ' + t.quoteNoAmount; return; }
+  const apply = c => {
+    c.b.price = amount;
+    saveBoxes(); renderHome(); renderSummaries();
+    if (currentId === c.b.id) render();
+    msg.textContent = t.quoteSaved(money0(amount), boxLabel(c.b, c.i));
+  };
+  if (card && card.b) { apply(card); return; }
+  const named = findNamedCard(rest);
+  if (named) { apply(named.c); return; }
+  let name = newCustomerName(rest, [], 'job', true);
+  if (name && nameLikeCards(name)) name = '';
+  if (name) { askNewCustomer(name, t.quoteWhat(money0(amount)), msg, c => { c.b.price = amount; }); return; }
+  const options = [];
+  boxes.forEach((b, i) => { if (!b.finished) options.push({ label: boxLabel(b, i), match: text => answerIsCard(text, b), pick: () => apply({ b: b, i: i }) }); });
+  if (!options.length) { msg.textContent = t.quoteNoCard; return; }
+  showPick(t.quotePick(sentence, money0(amount)), options, () => { msg.textContent = t.heardWord + ' "' + sentence + '"'; }, 'cardSayHint');
+}
 // kind: 'job' (home mic and red start mic) or 'income' (green start mic).
 function handleHomeText(sentence, kind, msgEl) {
   const msg = msgEl || document.getElementById('homeMicMsg');
@@ -6337,6 +6376,7 @@ function handleHomeTextNow(sentence, kind, msgEl) {
   const msg = msgEl || document.getElementById('homeMicMsg');
   sentence = markItemDigits((sentence || '').trim());
   if (personalOnly()) { handlePersonalOnly(sentence, kind, msg); return; }
+  if (QUOTE_RE.test(sentence)) { setQuote(sentence, msg); return; } // הצעת עבודה: the card's job price
   // 1. A card's name (with or without ל / מ / ב / ש) chooses the card and is taken out; 2-3. the rest is read.
   // ("אישי" / "לעסק" in the sentence still send it there.)
   const named = sentence ? findNamedCard(sentence) : null;

@@ -806,30 +806,6 @@ body.personalOnly #startBlue { width: min(300px, 78vw); height: min(250px, 30vh,
 body.personalOnly #startBlue .micIcon { width: 92px; height: 92px; border-radius: 46px; font-size: 44px; }
 body.personalOnly #startBlue .micIcon .ico { width: 46px; height: 46px; }
 body.personalOnly #startBlue .micLabel { font-size: min(36px, 9vw); }
-/* אישי בלבד: the הוצאות mic is calm, clear blue water seen from above. Rings spread from the middle to the edge and fade.
-   Only transform and opacity move (smooth on iPhone). The button, its click and the listening glow stay the same. */
-body.personalOnly #startBlue {
-  width: min(264px, 68vw, 32vh); height: min(264px, 68vw, 32vh); border-radius: 50%; gap: 10px;
-  position: relative; isolation: isolate; border: 2px solid rgba(170, 225, 245, 0.65);
-  background:
-    radial-gradient(ellipse at 34% 28%, rgba(255,255,255,0.28), rgba(255,255,255,0) 40%),
-    radial-gradient(ellipse at 66% 74%, rgba(255,255,255,0.10), rgba(255,255,255,0) 34%),
-    radial-gradient(circle at 50% 48%, #5CCBEA 0%, #2A9FD0 38%, #1677AE 72%, #0D5686 100%);
-}
-body.personalOnly #startBlue::before, body.personalOnly #startBlue::after {
-  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: -1;
-  border: 2px solid rgba(255, 255, 255, 0.6); box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.10), inset 0 0 0 5px rgba(255, 255, 255, 0.08);
-  transform: scale(0.18); opacity: 0; will-change: transform, opacity;
-  animation: poolRipple 8s cubic-bezier(0.22, 0.6, 0.35, 1) infinite;
-}
-body.personalOnly #startBlue::after { animation-delay: -4s; }
-body.personalOnly #startBlue .micIcon { position: relative; box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.22), 0 6px 18px rgba(5, 40, 70, 0.35); }
-body.personalOnly #startBlue .micLabel { position: relative; color: #FFFFFF; text-shadow: 0 2px 8px rgba(5, 40, 70, 0.55); }
-@keyframes poolRipple { 0% { transform: scale(0.18); opacity: 0; } 12% { opacity: 0.8; } 100% { transform: scale(1); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  body.personalOnly #startBlue::before, body.personalOnly #startBlue::after { animation: none; opacity: 0.35; transform: scale(0.6); }
-  body.personalOnly #startBlue::after { transform: scale(0.85); opacity: 0.2; }
-}
 body.personalOnly #startGreen { width: min(200px, 52vw); height: 76px; flex-direction: row; gap: 12px; border-radius: 24px; }
 body.personalOnly #startGreen .micIcon { width: 46px; height: 46px; border-radius: 23px; font-size: 22px; }
 body.personalOnly #startGreen .micIcon .ico { width: 24px; height: 24px; }
@@ -1361,7 +1337,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 64;
+const APP_VERSION = 63;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;

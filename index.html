@@ -1412,7 +1412,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 79;
+const APP_VERSION = 80;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -4115,6 +4115,9 @@ function renderPeriodCategories(box, entries, view, o) {
 function openPersonalPage() {
   resetPageState(); // leaving the first page
   showStartPage(false);
+  // The customer cards belong to ניהול כספים only: hide them when אישי is opened from there (button or swipe).
+  // The back button brings them back (closeApp).
+  ['homeRow', 'middleArea', 'fileBar', 'versionCards', 'app'].forEach(id => { document.getElementById(id).style.display = 'none'; });
   document.getElementById('personalPage').style.display = 'block';
   document.getElementById('toFront').style.display = 'block';
   personalOpen = 'out'; // the spending table is open when the page opens

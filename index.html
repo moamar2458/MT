@@ -1399,7 +1399,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 72;
+const APP_VERSION = 73;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -1782,6 +1782,7 @@ function allEntries() {
 }
 function voiceRepeat(sentence, msgEl, run) {
   document.querySelectorAll('.splitStrip').forEach(x => x.remove()); // the last split is shown until the next sentence
+  setTimeout(() => askPendingItems(msgEl), 350); // new items said: which category?
   const r = takeRepeatWords(sentence);
   if (!r.repeat) return run(sentence);
   const before = allEntries();
@@ -2196,7 +2197,7 @@ function startVoice(btn, msgEl, onText, onNothing) {
   }
   if (SR && (!dictation || (!browserSpeechFailed && !browserSpeechBlocked()))) {
     const rec = new SR();
-    rec.lang = t.micLang;
+    rec.lang = 'he-IL'; // always Hebrew (the user speaks Hebrew), even when the app is in English
     rec.interimResults = true; // keep what was heard so far, in case the mic is stopped by hand
     let finished = false, heardSoFar = '';
     const finish = () => {
@@ -2252,6 +2253,7 @@ function startVoice(btn, msgEl, onText, onNothing) {
     rec.onresult = e => {
       let said = '', isFinal = false;
       for (let i = 0; i < e.results.length; i++) { said += e.results[i][0].transcript; if (e.results[i].isFinal) isFinal = true; }
+      said = toHebrewLetters(said);
       heardSoFar = said;
       quiet();
       waveKick(0.55 + Math.random() * 0.45); // words coming in: the wave jumps
@@ -2281,19 +2283,19 @@ function startVoice(btn, msgEl, onText, onNothing) {
       else if (code !== 'dismissed' && code !== 'stopped' && code !== 'viewer_stopped' && code !== 'hidden') msgEl.textContent = t.cantHear;
     };
     offs.push(dictation.onPartial(e => { if (e.text) { waveKick(0.55 + Math.random() * 0.45); clearTimeout(timer); lastPartial = e.text; msgEl.textContent = t.listening + ' "' + (text + ' ' + e.text).trim() + '"'; } }));
-    offs.push(dictation.onFinal(e => { text += (text ? ' ' : '') + e.text; lastPartial = ''; stopIn(1500); }));
+    offs.push(dictation.onFinal(e => { text += (text ? ' ' : '') + toHebrewLetters(e.text); lastPartial = ''; stopIn(1500); }));
     offs.push(dictation.onState(e => {
       if (e.state === 'listening') { btn.classList.add('listening'); msgEl.textContent = t.listening; stopIn(5000); } // nothing said: stop after 5 seconds
       if (e.state !== 'idle') return;
       done();
       // Stopped by a second press: the words not yet final still count.
-      const said = (text + ' ' + lastPartial).trim();
+      const said = toHebrewLetters((text + ' ' + lastPartial).trim());
       if (said) onText(said);
       else if (e.reason === 'stopped' || e.reason === 'viewer_stopped') { msgEl.textContent = t.cantHear; if (onNothing) onNothing(); }
       else explain(e.reason);
     }));
     // Must start straight from the click.
-    dictation.start({ language: lang }).catch(err => { if (!dictation.active() && offs.length) { done(); explain(err && err.code); } });
+    dictation.start({ language: 'he' }).catch(err => { if (!dictation.active() && offs.length) { done(); explain(err && err.code); } });
     return;
   }
   msgEl.textContent = t.noVoice;
@@ -2565,8 +2567,9 @@ const TEXT = {
     incomeBarLabel: 'הכנסה',
     itemsTaught: list => 'נשמרו פריטים: ' + list.join(' | ') + '. בפעם הבאה הם יזוהו לבד.',
     catsTaught: list => 'נשמרו קטגוריות: ' + list.join(' | ') + '.',
-    whichCat: name => 'לאיזו קטגוריה שייך "' + name + '"?',
-    catSayHint: 'אפשר לומר, למשל: "' + 'לחם באוכל' + '" או "לחם בקטגוריה אוכל".',
+    whichCat: name => name + ' זה פריט חדש. באיזו קטגוריה?',
+    skipBtn: 'דלג',
+    catSayHint: 'אפשר לומר, למשל: "באוכל", "לאוכל" או "בתוך אוכל". "דלג" - בלי קטגוריה.',
     itemInCat: (item, cat) => '"' + item + '" נשמר בקטגוריה "' + cat + '".',
     splitHere: 'לחלק כאן',
     splitJoin: 'לחבר',
@@ -2886,8 +2889,9 @@ const TEXT = {
     incomeBarLabel: 'Income',
     itemsTaught: list => 'Items saved: ' + list.join(' | ') + '. Next time they are recognized by themselves.',
     catsTaught: list => 'Categories saved: ' + list.join(' | ') + '.',
-    whichCat: name => 'Which category is "' + name + '" in?',
-    catSayHint: 'You can say, for example: "bread in food" or "bread in category food".',
+    whichCat: name => '"' + name + '" is a new item. Which category?',
+    skipBtn: 'Skip',
+    catSayHint: 'You can say, for example: "in food". "Skip" - no category.',
     itemInCat: (item, cat) => '"' + item + '" saved in the category "' + cat + '".',
     splitHere: 'Split here',
     splitJoin: 'Join',
@@ -3222,7 +3226,7 @@ function listenBusiness() {
     const many = splitItems(text);
     openBusinessPanel();
     if (many) {
-      many.slice().reverse().forEach(sg => { const n = itemOf(sg.text); addBusinessSpend(sg.amount, spendNote(sg.text, n, null), n); });
+      many.slice().reverse().forEach(sg => { const n = itemOf(sg.text); addBusinessSpend(sg.amount, spendNote(sg.text, n, null, 'business'), n); });
       msg.textContent = t.addedMany.replace('{n}', many.length) + many.map(sg => sg.amount.toFixed(2) + ' ' + (itemOf(sg.text) || spendNote(sg.text, '', null))).join(', ');
       return;
     }
@@ -3230,7 +3234,7 @@ function listenBusiness() {
     // No amount: what was said is the description; the box opens to type the amount.
     if (amount === null) { openBizAdd(spendNote(text, '', null) || text); msg.textContent = t.bizTypeAmount; return; }
     const n = itemOf(text);
-    const note = spendNote(text, n, null);
+    const note = spendNote(text, n, null, 'business');
     addBusinessSpend(amount, note, n);
     msg.textContent = t.addedTo + amount.toFixed(2) + ' - ' + t.kinds.business + (n || note ? ' · ' + (n || note) : '');
   }));
@@ -5601,6 +5605,63 @@ function incomeWordIn(sentence) {
 function itemTag(e, scope) { return entryCat(e, scope); }
 
 // ---- Several items in one sentence: "30 שקל סיליקון, 5 שקל מברשת, 100 שקל צבע לבתיה" ----
+// ===== Hebrew only =====
+// Every mic listens in Hebrew (he-IL), whatever the app's language. A word that still comes out in English letters
+// ("Niagara") is written in Hebrew letters ("ניאגרה"), by its sound.
+function toHebrewLetters(text) {
+  return String(text || '').replace(/[A-Za-z][A-Za-z']*/g, word => {
+    const w = word.toLowerCase().replace(/'/g, '');
+    const out = [];
+    const vowel = c => 'aeiou'.indexOf(c) >= 0;
+    for (let i = 0; i < w.length; i++) {
+      const c = w[i], n = w[i + 1], p = w[i - 1], last = i === w.length - 1, first = i === 0;
+      const two = c + (n || '');
+      if (two === 'sh') { out.push('ש'); i++; continue; }
+      if (two === 'ch') { out.push('צ\''); i++; continue; }
+      if (two === 'th') { out.push('ת'); i++; continue; }
+      if (two === 'ph') { out.push('פ'); i++; continue; }
+      if (two === 'kh') { out.push('ח'); i++; continue; }
+      if (two === 'tz' || two === 'ts') { out.push('צ'); i++; continue; }
+      if (two === 'oo' || two === 'ou') { out.push('ו'); i++; continue; }
+      if (two === 'ee' || two === 'ea' || two === 'ie') { out.push('י'); i++; continue; }
+      if (c === n && !vowel(c)) continue; // double letters once
+      if (vowel(c)) {
+        if (c === 'o' || c === 'u') out.push('ו');
+        else if (c === 'i') out.push(first ? 'אי' : 'י');
+        else if (first) out.push('א');
+        else if (last) out.push('ה');
+        else if (vowel(p)) out.push('א'); // "ia" -> יא
+        continue;
+      }
+      out.push({ b: 'ב', c: (n === 'e' || n === 'i' || n === 'y') ? 'ס' : 'ק', d: 'ד', f: 'פ', g: 'ג', h: 'ה', j: 'ג\'', k: 'ק', l: 'ל', m: 'מ', n: 'נ',
+        p: 'פ', q: 'ק', r: 'ר', s: 'ס', t: 'ט', v: 'ו', w: 'ו', x: 'קס', y: 'י', z: 'ז' }[c] || '');
+    }
+    let h = out.join('');
+    const finals = { 'כ': 'ך', 'מ': 'ם', 'נ': 'ן', 'פ': 'ף', 'צ': 'ץ' };
+    if (h && finals[h[h.length - 1]]) h = h.slice(0, -1) + finals[h[h.length - 1]];
+    return h || word;
+  });
+}
+
+// ===== New items: which category? =====
+// Every new item that a spoken entry adds to the items list waits here; when the mic's work is done (and no window
+// is open) the app asks "X זה פריט חדש. באיזו קטגוריה?" and opens the mic. A chosen category is saved with the
+// item (and the entry that was just saved goes into it too); "דלג" leaves it as it was said, with no category.
+const pendingNewItems = [];
+function queueNewItem(name, scope) { if (!pendingNewItems.some(x => normKey(x.name) === normKey(name))) pendingNewItems.push({ name: name, scope: scope }); }
+let askNewTimer = null;
+function askPendingItems(msg, tries) {
+  clearTimeout(askNewTimer);
+  if (!pendingNewItems.length) return;
+  if (document.querySelector('[id$="Overlay"].show') || activeRec) { askNewTimer = setTimeout(() => askPendingItems(msg, (tries || 0) + 1), 500); return; }
+  const list = pendingNewItems.splice(0);
+  const byScope = {};
+  list.forEach(x => { (byScope[x.scope] = byScope[x.scope] || []).push(x.name); });
+  const scopes = Object.keys(byScope);
+  const run = () => { const sc = scopes.shift(); if (sc) askItemCategories(byScope[sc], sc, msg, run); };
+  run();
+}
+
 // ===== Teaching items and categories by voice: "פריט" and "קטגוריה" =====
 // "שולחן פריט", "פריט שולחן", "שולחן זה פריט"; "מזון קטגוריה", "קטגוריה מזון", "מזון זה קטגוריה";
 // lists and mixes: "מזון קטגוריה, לחם פריט", "פריט ארון, פריט שולחן". When the sentence starts with the key word,
@@ -5654,6 +5715,7 @@ function askItemCategories(items, scope, msg, done) {
       if (cats.indexOf(real) < 0) { cats.push(real); saveCats(cats, scope); }
       const list = getItems(scope), it = list.find(x => normKey(x.name) === normKey(name));
       if (it) { it.cat = real; saveItems(list, scope); }
+      fileEntriesUnder(name); // the entry just said ("ניאגרה 50 שקל") now counts in that category
       if (msg) msg.textContent = t.itemInCat(name, real);
       if (document.getElementById('personalPage').style.display === 'block') renderPersonalPage();
       next();
@@ -5661,13 +5723,25 @@ function askItemCategories(items, scope, msg, done) {
     const cats = getCats(scope);
     // the longest category that the answer names wins ("אוכל טרי" before "אוכל")
     const best = a => cats.slice().sort((x, y) => y.length - x.length).find(c => catInAnswer(a, name, [c])) || '';
-    const options = cats.map(c => ({ label: c, match: a => best(a) === c, pick: () => put(c) }));
+    const skip = a => /(דלג|תדלג|לדלג|בלי קטגוריה|ללא קטגוריה|^בלי$|^ללא$|skip|no category|none)/i.test(String(a || '').trim());
+    const options = cats.map(c => ({ label: c, match: a => !skip(a) && best(a) === c, pick: () => put(c) }));
     // any other answer: the words left (after the item's name and "ב / ל / בתוך / בקטגוריה") are the category
-    options.push({ label: '', hidden: true, match: a => !!catInAnswer(a, name, null), pick: said => put(catInAnswer(said, name, null)) });
-    options.push({ label: t.noCat, cls: 'pickBusiness', match: a => /(בלי|ללא|אין|without|none)/i.test(String(a || '')), pick: () => next() });
+    options.push({ label: '', hidden: true, match: a => !skip(a) && !best(a) && !!catInAnswer(a, name, null), pick: said => put(catInAnswer(said, name, null)) });
+    options.unshift({ label: t.skipBtn, cls: 'pickBusiness skipBtn', match: skip, pick: () => next() });
     showPick(t.whichCat(name), options, () => next(), 'catSayHint');
   };
   next();
+}
+// Entries saved with this name as their text (and no item yet) get it as their item, so they follow its category.
+function fileEntriesUnder(name) {
+  const k = normKey(name);
+  const fix = (list, save) => { let ch = false; list.forEach(e => { if (e && e.kind !== 'income' && !e.item && normKey(e.note || '') === k) { e.item = name; delete e.cat; ch = true; } }); if (ch) save(); };
+  fix(personal, savePersonal);
+  fix(businessSpend, saveBusiness);
+  let bc = false;
+  boxes.forEach(b => fix(b.entries || [], () => { bc = true; }));
+  if (bc) saveBoxes();
+  if (booted) { renderHome(); renderSummaries(); renderBusiness(); if (currentId) render(); }
 }
 // The category said in an answer about an item ("לחם באוכל" -> "אוכל"). cats: the ones to look for (null: any words).
 function catInAnswer(answer, itemName, cats) {
@@ -5695,7 +5769,6 @@ function taughtByVoice(sentence, msg, scope) {
   if (!items.length && !cats.length) { msg.textContent = t.heardWord + ' "' + unmarkSizes(sentence) + '"'; return; }
   msg.textContent = (cats.length ? t.catsTaught(cats) + ' ' : '') + (items.length ? t.itemsTaught(items) : '');
   if (document.getElementById('personalPage').style.display === 'block') renderPersonalPage();
-  if (items.length) setTimeout(() => askItemCategories(items, scope, msg), 300); // which category is each new item in?
 }
 // ===== Items in one sentence: how it is split, shown, fixed and learned =====
 // A new item starts at: a price (two or more prices = that many items, see splitItems), a word that starts with ו
@@ -5772,6 +5845,7 @@ function learnItems(names, scope) {
     if (boxes.some((b, i) => normKey(boxLabel(b, i)) === normKey(n))) return; // a card's name is not an item
     if (getItems('personal').concat(getItems('business')).some(x => normKey(x.name) === normKey(n))) return;
     list.push({ name: n, cat: '' });
+    queueNewItem(n, scope); // asked which category, once the mic's work is done
     changed = true;
   });
   if (changed) saveItems(list, scope);
@@ -5832,7 +5906,7 @@ function askSplit(segs, scope, onChange) {
     { label: '', hidden: true, match: a => /פריט/.test(String(a || '')) && !/(פריט אחד)/.test(String(a || '')), pick: said => {
       const items = teachItems(said, scope);
       if (!items.length) return;
-      setTimeout(() => askItemCategories(items, scope, null), 300);
+      setTimeout(() => askPendingItems(null), 300);
       const next = items.map(x => markSizes(x).split(/\s+/).filter(Boolean));
       next.forEach((s, k) => { s.forEach((w, j) => { if (j) learnSplit(s[j - 1], w, false); }); if (k) learnSplit(next[k - 1][next[k - 1].length - 1], s[0], true); });
       onChange(next);
@@ -5949,11 +6023,11 @@ function handleManyItems(sentence, kind, msg, segs) {
   };
   const toPersonal = list => list.slice().reverse().forEach(x => {
     const item = x.p.item || x.b.item;
-    addPersonalEntry(kind, x.amount, spend ? spendNote(x.text, item, null) : '', item, item ? '' : (x.p.cat || x.b.cat));
+    addPersonalEntry(kind, x.amount, spend ? spendNote(x.text, item, null, 'personal') : '', item, item ? '' : (x.p.cat || x.b.cat));
   });
   const toBusiness = list => list.slice().reverse().forEach(x => {
     const item = x.b.item || x.p.item;
-    addBusinessSpend(x.amount, spendNote(x.text, item, null), item, item ? '' : (x.b.cat || x.p.cat));
+    addBusinessSpend(x.amount, spendNote(x.text, item, null, 'business'), item, item ? '' : (x.b.cat || x.p.cat));
   });
   if (spend && saysBusiness(sentence)) { toBusiness(parts); done(parts, t.businessTitle); return; }
   if (wantsPersonal(sentence)) { toPersonal(parts); done(parts, t.personalBtn); return; }
@@ -6119,7 +6193,7 @@ function handleText(sentence) {
     many.slice().reverse().forEach(sg => {
       const it = kind === 'job' ? findItem(withoutActions(sg.text), 'business') : null;
       const name = it ? it.name : '';
-      if (toBiz) addBusinessSpend(sg.amount, spendNote(sg.text, name, null), name);
+      if (toBiz) addBusinessSpend(sg.amount, spendNote(sg.text, name, null, 'business'), name);
       else addEntry(kind, sg.amount, cardNote(kind, sg.text, name, here), name);
     });
     heard.textContent = t.addedMany.replace('{n}', many.length) + many.map(sg => sg.amount.toFixed(2)).join(', ');
@@ -6127,7 +6201,7 @@ function handleText(sentence) {
   }
   const item = kind === 'job' ? findItem(withoutActions(sentence), 'business') : null;
   if (kind === 'job' && saysBusiness(sentence)) { // "... לעסק": business spending, not this card
-    addBusinessSpend(amount, spendNote(sentence, item ? item.name : '', null), item ? item.name : '');
+    addBusinessSpend(amount, spendNote(sentence, item ? item.name : '', null, 'business'), item ? item.name : '');
     heard.textContent = t.addedTo + amount.toFixed(2) + ' - ' + t.kinds.business + (item ? ' · ' + item.name : '');
     return;
   }
@@ -6826,7 +6900,7 @@ function askSection(sentence, amount, msg, p, b, kind) {
   const spend = kind !== 'income';
   showPick(t.pickSection(sentence, amount.toFixed(2), spend ? t.kindOut : t.kindIn), [
     { label: t.personalBtn, cls: 'pickPersonal', personal: true, match: saysPersonal, pick: () => {
-      addPersonalEntry(kind, amount, spend ? spendNote(sentence, p.item, null) : '', p.item, p.cat);
+      addPersonalEntry(kind, amount, spend ? spendNote(sentence, p.item, null, 'personal') : '', p.item, p.cat);
       msg.textContent = t.addedTo + amount.toFixed(2) + ' - ' + (spend ? t.personalOutKind : t.personalInKind) + (p.item || p.cat ? ' · ' + (p.item || p.cat) : '');
     } },
     // Customers: then which customer (a customer's name said as the answer goes straight to that card).
@@ -6851,11 +6925,11 @@ function chooseTarget(sentence, amount, kind, msg, item) {
   const t = T();
   const kindText = (kind === 'income' ? t.kinds.income : t.kinds.job) + (item ? ' · ' + item : '');
   const options = [{ label: t.personalBtn, cls: 'pickPersonal', personal: true, match: saysPersonal, pick: () => {
-    addPersonalEntry(kind, amount, kind === 'income' ? '' : spendNote(sentence, item, null), item);
+    addPersonalEntry(kind, amount, kind === 'income' ? '' : spendNote(sentence, item, null, 'personal'), item);
     msg.textContent = t.addedTo + amount.toFixed(2) + ' - ' + (kind === 'income' ? t.personalInKind : t.personalOutKind) + (item && kind !== 'income' ? ' · ' + item : '');
   } }];
   if (kind !== 'income') options.push({ label: t.businessTitle, cls: 'pickBusiness', match: saysBusiness, pick: () => {
-    addBusinessSpend(amount, spendNote(sentence, item, null), item);
+    addBusinessSpend(amount, spendNote(sentence, item, null, 'business'), item);
     msg.textContent = t.addedTo + amount.toFixed(2) + ' - ' + t.kinds.business + (item ? ' · ' + item : '');
   } });
   boxes.forEach((b, i) => {
@@ -7042,7 +7116,7 @@ function handleHomeTextNow(sentence, kind, msgEl) {
     const p = { item: itemP ? itemP.name : '', cat: itemP ? '' : (catP ? catP.name : '') };
     const b = { item: itemB ? itemB.name : '', cat: itemB ? '' : (catB ? catB.name : '') };
     if (inP && !inB) {
-      addPersonalEntry(kind, amount, spend ? spendNote(sentence, p.item, null) : '', p.item, p.cat || (spend ? '' : itemCategory(p.item, 'personal')));
+      addPersonalEntry(kind, amount, spend ? spendNote(sentence, p.item, null, 'personal') : '', p.item, p.cat || (spend ? '' : itemCategory(p.item, 'personal')));
       msg.textContent = T().addedTo + amount.toFixed(2) + ' - ' + (spend ? T().personalOutKind : T().personalInKind) + ' · ' + (p.item || p.cat);
       return;
     }

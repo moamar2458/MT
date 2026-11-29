@@ -586,6 +586,14 @@ body.compactBoxes .tile .name { margin-top: 8px; }
 .jobDesc:focus { outline: none; border-color: var(--violet); }
 /* תיאור עבודה and הצעת עבודה: lists, one item per line */
 .lineList { display: flex; flex-direction: column; gap: 6px; }
+/* How a spoken sentence was split into items: tap a word to split before it, tap | to join */
+.splitStrip { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; max-width: 520px; margin: 6px auto 4px; padding: 0 8px; }
+.splitSeg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 8px; border-radius: 12px; background: var(--blueBg); border: 1px solid var(--blueLine); color: var(--blueText); font-size: 15px; font-weight: 600; }
+.splitWord { padding: 2px 3px; border: none; background: none; color: inherit; font: inherit; }
+button.splitWord { cursor: pointer; border-radius: 6px; border-inline-start: 1px dashed transparent; }
+button.splitWord:hover, button.splitWord:focus-visible { border-inline-start-color: var(--blueText); background: var(--surface2); }
+.splitBar { min-width: 30px; height: 30px; padding: 0 6px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 16px; font-weight: 700; cursor: pointer; }
+.splitHelp { width: 100%; text-align: center; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .lineRow { display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 6px; align-items: center; }
 .lineRow.withAmount { grid-template-columns: minmax(0, 1fr) 84px 34px; }
 .lineText, .lineAmount { width: 100%; height: 40px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; box-sizing: border-box; }
@@ -840,12 +848,16 @@ body.personalOnly #startBlue.listening { animation: none; }
 body.personalOnly #startBlue.listening .iconArt { animation: iconListen 1.4s ease-in-out infinite; }
 @keyframes iconListen { 0%, 100% { filter: drop-shadow(0 0 0 rgba(45, 212, 191, 0.55)) drop-shadow(0 14px 30px rgba(15, 118, 110, 0.35)); } 50% { filter: drop-shadow(0 0 18px rgba(45, 212, 191, 0.85)) drop-shadow(0 14px 30px rgba(15, 118, 110, 0.35)); } }
 @media (prefers-reduced-motion: reduce) { body.personalOnly #startBlue.listening .iconArt { animation: none; filter: drop-shadow(0 0 14px rgba(45, 212, 191, 0.85)); } }
-/* (the old stacked look below now applies to the small green mic only) */
-body.personalOnly #startPage .startRow { flex-direction: column; align-items: center; gap: 16px; }
-body.personalOnly #startGreen { width: min(200px, 52vw); height: 76px; flex-direction: row; gap: 12px; border-radius: 24px; }
-body.personalOnly #startGreen .micIcon { width: 46px; height: 46px; border-radius: 23px; font-size: 22px; }
+/* אישי בלבד, first page: the הכנסות mic is a long rounded bar (like the icon design): the mic in a small green circle
+   on the right, "הכנסה" next to it. Light inside in light mode, dark in dark mode. */
+#startGreen .barLabel { display: none; }
+body.personalOnly #startGreen { flex-direction: row-reverse; justify-content: flex-start; gap: 14px; width: min(340px, 86vw); height: 66px; padding: 0 10px; border-radius: 999px; background: var(--greenBg); border: 1.5px solid var(--greenLine); color: var(--greenText); }
+body.personalOnly #startGreen .micIcon { width: 48px; height: 48px; border-radius: 24px; flex: 0 0 auto; background: var(--green); color: #062016; font-size: 22px; }
 body.personalOnly #startGreen .micIcon .ico { width: 24px; height: 24px; }
-body.personalOnly #startGreen .micLabel { font-size: 20px; }
+body.personalOnly #startGreen .micLabel { display: none; }
+body.personalOnly #startGreen .barLabel { display: block; font-size: 21px; font-weight: 700; }
+body.personalOnly #startGreen.listening { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0.18); }
+body.personalOnly #startPage .startRow { flex-direction: column; align-items: center; gap: 16px; }
 #personalPage .perTools .itemsOpenBtn { display: inline-block; margin: 0; }
 .tplOpenBtn { color: var(--blueText); border-color: var(--blueLine); background: var(--blueBg); }
 .perMsg { display: block; text-align: center; margin: 4px 0 20px; }
@@ -1121,7 +1133,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 <div id="startPage">
   <div class="startRow">
     <button class="startMic blue" id="startBlue"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startExpenses"></span><svg class="iconArt" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="micArtGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0F766E"/></linearGradient></defs><rect width="100" height="100" rx="22.5" fill="url(#micArtGrad)"/><rect x="35" y="13" width="30" height="46" rx="15" fill="#F5B83D" stroke="#FFFFFF" stroke-width="3"/><g fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"><path d="M25 44 Q25 71 50 71 Q75 71 75 44"/><path d="M50 71 V81"/><path d="M39 84 H61"/></g><g transform="translate(40 26) scale(.2)" fill="none" stroke="#8A5509" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M22 78 V30 Q22 22 30 22 H50 Q58 22 58 30 V62"/><path d="M78 22 V70 Q78 78 70 78 H50 Q42 78 42 70 V38"/></g></svg></button>
-    <button class="startMic green" id="startGreen"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startIncome"></span></button>
+    <button class="startMic green" id="startGreen"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startIncome"></span><span class="micLabel barLabel" data-t="incomeBarLabel"></span></button>
   </div>
   <div class="voiceWave" id="startWave" aria-hidden="true"></div>
   <button class="startMic purple" id="startPurple"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startNewCard"></span></button>
@@ -1381,7 +1393,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 69;
+const APP_VERSION = 70;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -1763,6 +1775,7 @@ function allEntries() {
   return set;
 }
 function voiceRepeat(sentence, msgEl, run) {
+  document.querySelectorAll('.splitStrip').forEach(x => x.remove()); // the last split is shown until the next sentence
   const r = takeRepeatWords(sentence);
   if (!r.repeat) return run(sentence);
   const before = allEntries();
@@ -2541,6 +2554,15 @@ const TEXT = {
     addJobSpend: 'הוספת הוצאת עבודה',
     jobDescPh: 'תיאור העבודה, למשל: צביעת דירה 3 חדרים',
     quoteTitle: 'הצעת עבודה',
+    splitTitle: 'החלוקה לפריטים',
+    incomeBarLabel: 'הכנסה',
+    splitHere: 'לחלק כאן',
+    splitJoin: 'לחבר',
+    splitHelp: 'לחיצה על מילה מחלקת לפניה, לחיצה על | מחברת. התיקון נזכר לפעם הבאה.',
+    splitAsk: text => 'איך לחלק את "' + text + '" לפריטים?',
+    splitEach: 'כל מילה - פריט נפרד',
+    splitOne: 'פריט אחד',
+    splitSayHint: 'אפשר גם לומר, למשל: "ארון פריט, שולחן פריט, מחשב פריט".',
     quoteEmpty: 'אין עדיין שורות',
     quoteCount: n => n === 1 ? 'שורה אחת' : n + ' שורות',
     quoteLinePh: 'שורה בהצעה, למשל: צביעת סלון',
@@ -2847,6 +2869,15 @@ const TEXT = {
     addJobSpend: 'Add a job expense',
     jobDescPh: 'What the job is, for example: painting a 3-room flat',
     quoteTitle: 'Job quote',
+    splitTitle: 'How it was split into items',
+    incomeBarLabel: 'Income',
+    splitHere: 'Split here',
+    splitJoin: 'Join',
+    splitHelp: 'Tap a word to split before it, tap | to join. The fix is remembered for next time.',
+    splitAsk: text => 'How should "' + text + '" be split into items?',
+    splitEach: 'Each word is an item',
+    splitOne: 'One item',
+    splitSayHint: 'You can also say, for example: "cupboard item, table item, computer item".',
     quoteEmpty: 'No lines yet',
     quoteCount: n => n === 1 ? '1 line' : n + ' lines',
     quoteLinePh: 'A quote line, for example: painting the living room',
@@ -5439,8 +5470,13 @@ function findCard(sentence, itemMatch) {
 // Spending: only what was bought. With an item from the list just the item ("מברשת צבע 13 שקל" -> "מברשת צבע");
 // otherwise the words left after taking away the amount, "שקל", the action, "אישי" and the card's name.
 // The amount is never written in the text: it is the minus amount.
-function spendNote(sentence, item, card) {
-  return unmarkSizes(spendNoteRaw(sentence, item, card));
+// scope ('personal' / 'business'): the item(s) found are learned into that list. A card means 'business'.
+function spendNote(sentence, item, card, scope) {
+  if (item) return item;
+  const segs = segmentWords(contentWords(sentence, card)).filter(sg => sg.length);
+  const texts = segs.map(segText);
+  learnItems(texts, scope || (card ? 'business' : ''));
+  return texts.join(', ') || unmarkSizes(spendNoteRaw(sentence, item, card));
 }
 function spendNoteRaw(sentence, item, card) {
   if (item) return item;
@@ -5511,6 +5547,149 @@ function incomeWordIn(sentence) {
 function itemTag(e, scope) { return entryCat(e, scope); }
 
 // ---- Several items in one sentence: "30 שקל סיליקון, 5 שקל מברשת, 100 שקל צבע לבתיה" ----
+// ===== Items in one sentence: how it is split, shown, fixed and learned =====
+// A new item starts at: a price (two or more prices = that many items, see splitItems), a word that starts with ו
+// ("וחובק"), and a word (or words) that is already a known item. What the user fixed is remembered as word pairs:
+// money_split_rules = { split: ["ארון|שולחן"], join: ["בית|קפה"] }, and it wins over the rules above.
+function splitRules() {
+  try { const r = JSON.parse(LS.getItem('money_split_rules') || '{}'); return { split: Array.isArray(r.split) ? r.split : [], join: Array.isArray(r.join) ? r.join : [] }; }
+  catch (e) { return { split: [], join: [] }; }
+}
+// (a ו in front does not matter: "ארון|ושולחן" is the same pair as "ארון|שולחן")
+function pairKey(a, b) { const n = w => { w = normWord(w); return w.length > 3 ? w.replace(/^ו/, '') : w; }; return n(a) + '|' + n(b); }
+function learnSplit(a, b, split) {
+  const r = splitRules(), k = pairKey(a, b);
+  r.split = r.split.filter(x => x !== k); r.join = r.join.filter(x => x !== k);
+  (split ? r.split : r.join).push(k);
+  LS.setItem('money_split_rules', JSON.stringify(r));
+}
+// The known items (both lists) as their words, longest first.
+function knownItemWords() {
+  return getItems('personal').concat(getItems('business'))
+    .map(it => it.name.split(/[\s\-־]+/).filter(Boolean).map(w => normWord(w).replace(/\d/g, digitMark)))
+    .filter(p => p.length).sort((a, b) => b.length - a.length);
+}
+// How many words a known item takes starting at word i (0 = none). A ו in front of the first word is allowed.
+function knownItemAt(words, i, known) {
+  for (const parts of known) {
+    if (i + parts.length > words.length) continue;
+    const ok = parts.every((p, k) => { const w = normWord(words[i + k]); return w === p || (k === 0 && /^ו/.test(w) && w.slice(1) === p); });
+    if (ok) return parts.length;
+  }
+  return 0;
+}
+// Words (no prices) -> items: [[words of item 1], [words of item 2]...]
+function segmentWords(words) {
+  words = words.filter(Boolean);
+  if (words.length < 2) return words.length ? [words] : [];
+  const rules = splitRules(), known = knownItemWords();
+  const segs = [[words[0]]];
+  let coverTo = knownItemAt(words, 0, known); // the words of a known item stay together ("בשר ועוף", "בית קפה")
+  for (let i = 1; i < words.length; i++) {
+    const key = pairKey(words[i - 1], words[i]);
+    const itemLen = knownItemAt(words, i, known);
+    let cut = false;
+    if (rules.join.indexOf(key) >= 0) cut = false;
+    else if (rules.split.indexOf(key) >= 0) cut = true;
+    else if (i < coverTo) cut = false;
+    else if (itemLen) cut = true;
+    else if (/^ו[^\d\s]{2,}/.test(words[i]) && !isNumberWord(words[i]) && !SHEKEL_WORDS.test(words[i])) cut = true;
+    if (itemLen && i >= coverTo) coverTo = i + itemLen;
+    if (cut) segs.push([words[i]]); else segs[segs.length - 1].push(words[i]);
+  }
+  // "וחובק" starts an item: its ו is not part of the name
+  return segs.map((s, k) => k && /^ו[^\d\s]{2,}/.test(s[0]) && !knownItemAt(s, 0, known.filter(p => /^ו/.test(p[0]))) ? [s[0].slice(1)].concat(s.slice(1)) : s);
+}
+function segText(seg) { return unmarkSizes(seg.join(' ')); }
+// The content words of a spoken sentence (no amount, "שקל", action or little words; sizes stay).
+function contentWords(sentence, card) { return String(spendNoteRaw(sentence, '', card || null) || '').split(/\s+/).filter(Boolean); }
+// Not sure: three or more plain words with nothing that tells where one item ends (no known item, no ו, no number,
+// no small words like "של" / "ב..." that make it one phrase) and nothing learned about them yet.
+function unsureSplit(segs) {
+  const rules = splitRules();
+  return segs.some(s => s.length >= 3 && s.every(w => !/\d|[①-⓪]/.test(w) && !/^(של|עם|את|על|עבור|בתוך|כמו)$/.test(w) && !(/^[בל]/.test(w) && w.length >= 4))
+    && s.every((w, k) => !k || (rules.split.indexOf(pairKey(s[k - 1], w)) < 0 && rules.join.indexOf(pairKey(s[k - 1], w)) < 0)));
+}
+// New items are added to the items list by themselves (no category), so next time they are known.
+function learnItems(names, scope) {
+  if (!scope) return;
+  const list = getItems(scope);
+  let changed = false;
+  names.forEach(n => {
+    n = String(n || '').trim();
+    const words = n.split(/\s+/).filter(Boolean);
+    if (!n || words.length > 4 || n.length < 2 || isNumberWord(n) || /^\d+$/.test(n)) return;
+    if (boxes.some((b, i) => normKey(boxLabel(b, i)) === normKey(n))) return; // a card's name is not an item
+    if (getItems('personal').concat(getItems('business')).some(x => normKey(x.name) === normKey(n))) return;
+    list.push({ name: n, cat: '' });
+    changed = true;
+  });
+  if (changed) saveItems(list, scope);
+}
+// After speaking: the split, as pieces ("ארון | שולחן | מחשב"). A tap on a word splits there, a tap on "|" joins
+// the two pieces again. Each fix is remembered and the entry (or the description lines) is made again with it.
+// onChange(segs) makes it again and returns nothing.
+function showSplit(msgEl, segs, onChange) {
+  const t = T();
+  const old = msgEl.parentNode && msgEl.parentNode.querySelector('.splitStrip[data-for="' + msgEl.id + '"]');
+  if (old) old.remove();
+  if (!segs || segs.length < 1 || (segs.length === 1 && segs[0].length < 2)) return;
+  const strip = document.createElement('div');
+  strip.className = 'splitStrip';
+  strip.dir = document.documentElement.dir || 'rtl'; // (the first page itself is laid out left to right)
+  strip.dataset.for = msgEl.id;
+  strip.setAttribute('aria-label', t.splitTitle);
+  const redo = next => { onChange(next); showSplit(msgEl, next, onChange); };
+  segs.forEach((seg, si) => {
+    if (si) {
+      const bar = document.createElement('button');
+      bar.type = 'button'; bar.className = 'splitBar'; bar.textContent = '|';
+      bar.title = t.splitJoin; bar.setAttribute('aria-label', t.splitJoin);
+      bar.onclick = ev => { ev.stopPropagation(); learnSplit(segs[si - 1][segs[si - 1].length - 1], seg[0], false); const next = segs.map(s => s.slice()); next.splice(si - 1, 2, next[si - 1].concat(next[si])); redo(next); };
+      strip.appendChild(bar);
+    }
+    const piece = document.createElement('span');
+    piece.className = 'splitSeg';
+    seg.forEach((w, wi) => {
+      const word = document.createElement(wi ? 'button' : 'span');
+      word.className = 'splitWord';
+      word.textContent = unmarkSizes(w);
+      if (wi) {
+        word.type = 'button';
+        word.title = t.splitHere; word.setAttribute('aria-label', t.splitHere + ': ' + unmarkSizes(w));
+        word.onclick = ev => { ev.stopPropagation(); learnSplit(seg[wi - 1], w, true); const next = segs.map(s => s.slice()); next.splice(si, 1, seg.slice(0, wi), seg.slice(wi)); redo(next); };
+      }
+      piece.appendChild(word);
+    });
+    strip.appendChild(piece);
+  });
+  const help = document.createElement('div');
+  help.className = 'splitHelp';
+  help.textContent = t.splitHelp;
+  strip.appendChild(help);
+  msgEl.insertAdjacentElement('afterend', strip);
+}
+// Not sure how to split: ask (the mic opens). "כל מילה פריט" / "פריט אחד", or teach by voice: "ארון פריט, שולחן פריט".
+function askSplit(segs, scope, onChange) {
+  const t = T();
+  const words = segs.flat();
+  const each = () => { words.forEach((w, k) => { if (k) learnSplit(words[k - 1], w, true); }); learnItems(words.map(w => unmarkSizes(w)), scope); onChange(words.map(w => [w])); };
+  const one = () => { words.forEach((w, k) => { if (k) learnSplit(words[k - 1], w, false); }); onChange([words]); };
+  showPick(t.splitAsk(segText(words)), [
+    { label: t.splitEach, cls: 'pickPersonal', match: a => /(כל מילה|נפרד|each)/i.test(String(a || '')) && !/פריט\s+\S/.test(String(a || '')), pick: each },
+    { label: t.splitOne, cls: 'pickBusiness', match: a => /(פריט אחד|ביחד|one item|together)/i.test(String(a || '')), pick: one },
+    // taught by voice: each word(s) before "פריט" is one item
+    { label: '', hidden: true, match: a => /פריט/.test(String(a || '')) && !/(פריט אחד)/.test(String(a || '')), pick: said => {
+      const items = String(said || '').split(/פריט(?:ים)?/).map(x => x.replace(/[,.،]/g, ' ').trim()).filter(Boolean);
+      if (!items.length) return;
+      learnItems(items, scope);
+      const next = items.map(x => markSizes(x).split(/\s+/).filter(Boolean));
+      next.forEach((s, k) => { s.forEach((w, j) => { if (j) learnSplit(s[j - 1], w, false); }); if (k) learnSplit(next[k - 1][next[k - 1].length - 1], s[0], true); });
+      onChange(next);
+    } }
+  ], () => {}, 'splitSayHint');
+}
+
 // The words of a sentence, with numbers kept whole ("3,000", "12.5").
 function itemTokens(sentence) {
   let s = String(sentence || '').toLowerCase();
@@ -5940,17 +6119,34 @@ function addToJobDesc(b, text, msgEl, where) {
   const t = T();
   text = String(text || '').trim().replace(/[.]+$/, '');
   if (!text) return;
+  // several items in what was said: one line each ("ארון ושולחן" -> two lines)
+  const segs = segmentWords(markSizes(text).split(/\s+/));
+  const lines = segs.length ? segs.map(segText) : [text];
+  let before = null;
   const put = desc => {
+    before = b.desc || '';
     b.desc = desc;
     saveBoxes();
     if (currentId === b.id) drawJobDesc();
-    if (msgEl) msgEl.textContent = t.descAdded + (where ? ' (' + where + ')' : '') + ': "' + text + '"';
+    if (msgEl) msgEl.textContent = t.descAdded + (where ? ' (' + where + ')' : '') + ': ' + lines.join(' | ');
+    if (msgEl && msgEl.id) {
+      const remake = next => { // the user fixed the split: the lines follow
+        const nl = next.map(segText);
+        b.desc = (desc === lines.join('\n') ? '' : before.replace(/\s+$/, '') + '\n') + nl.join('\n');
+        b.desc = b.desc.replace(/^\n/, '');
+        saveBoxes();
+        if (currentId === b.id) drawJobDesc();
+        msgEl.textContent = t.descAdded + (where ? ' (' + where + ')' : '') + ': ' + nl.join(' | ');
+      };
+      showSplit(msgEl, segs, remake);
+      if (unsureSplit(segs)) setTimeout(() => askSplit(segs, 'business', next => { remake(next); showSplit(msgEl, next, remake); }), 300);
+    }
   };
-  if (!String(b.desc || '').trim()) { put(text); return; }
+  if (!String(b.desc || '').trim()) { put(lines.join('\n')); return; }
   const says = re => answer => re.test(String(answer || '').toLowerCase());
   showPick(t.descAsk(text, b.desc), [
-    { label: t.descAddBtn, cls: 'pickPersonal', match: says(/(הוס[יפ]|תוסיף|להוסיף|הוספה|ער[וי]?כ|עריכה|תערוך|add|edit)/), pick: () => put(b.desc.replace(/\s+$/, '') + '\n' + text) },
-    { label: t.descReplaceBtn, cls: 'pickBusiness', match: says(/(החלפ|תחליף|להחליף|החלף|replace)/), pick: () => put(text) }
+    { label: t.descAddBtn, cls: 'pickPersonal', match: says(/(הוס[יפ]|תוסיף|להוסיף|הוספה|ער[וי]?כ|עריכה|תערוך|add|edit)/), pick: () => put(b.desc.replace(/\s+$/, '') + '\n' + lines.join('\n')) },
+    { label: t.descReplaceBtn, cls: 'pickBusiness', match: says(/(החלפ|תחליף|להחליף|החלף|replace)/), pick: () => put(lines.join('\n')) }
   ], () => { if (msgEl) msgEl.textContent = t.heardWord + ' "' + text + '"'; }, 'descSayHint');
 }
 // Said on a mic outside a card with no amount: the card named in it gets the description (without its name);
@@ -6382,6 +6578,7 @@ function showPick(message, options, onCancel, hintKey, yesNo) {
   document.getElementById('pickText').textContent = message;
   list.innerHTML = '';
   options.forEach(o => {
+    if (o.hidden) return; // answered by voice only
     const btn = document.createElement('button');
     if (o.cls) btn.className = o.cls;
     btn.textContent = o.label;
@@ -6529,7 +6726,7 @@ function chooseTarget(sentence, amount, kind, msg, item) {
 // The description of personal income: the words said besides the amount ("משכורת", "מתנה מאמא"),
 // or the income word itself when nothing else was said ("קיבלתי 200" -> "קיבלתי").
 function incomeDesc(text) {
-  return spendNote(text, '', null) || incomeWordIn(text);
+  return unmarkSizes(spendNoteRaw(text, '', null)) || incomeWordIn(text);
 }
 // forced: the mic decides income or spending (the אישי page mics); otherwise the words can change it.
 function handlePersonalOnly(sentence, kind, msg, forced) {
@@ -6545,6 +6742,7 @@ function handlePersonalOnly(sentence, kind, msg, forced) {
   const spend = kind !== 'income';
   const segs = splitItems(sentence) || [{ text: sentence, amount: first }];
   const added = [];
+  let splitFor = null; // one price, several items: the split is shown and can be fixed
   segs.slice().reverse().forEach(sg => { // in reverse, so the first one said is on top of the list
     if (!spend) {
       const desc = incomeDesc(segs.length > 1 ? sg.text : sentence);
@@ -6555,16 +6753,33 @@ function handlePersonalOnly(sentence, kind, msg, forced) {
       return;
     }
     const plain = withoutActions(sg.text);
+    // several items with one price ("ארון ושולחן 500 שקל"): one entry that names them all
+    const parts = segs.length === 1 ? segmentWords(contentWords(sg.text)) : [];
     const itemP = findItem(plain, 'personal'), itemB = findItem(plain, 'business');
     const catP = findCategoryWord(plain, 'personal'), catB = findCategoryWord(plain, 'business');
-    const item = spend ? ((itemP || itemB || {}).name || '') : '';
-    const cat = item ? '' : ((catP || catB || {}).name || (spend ? '' : itemCategory((itemP || {}).name || '', 'personal')) || '');
-    addPersonalEntry(kind, sg.amount, spend ? spendNote(sg.text, item, null) : '', item, cat);
-    added.unshift({ amount: sg.amount.toFixed(2), what: item || cat });
+    const item = spend && parts.length < 2 ? ((itemP || itemB || {}).name || '') : '';
+    const cat = item ? '' : (parts.length < 2 ? ((catP || catB || {}).name || '') : '');
+    addPersonalEntry(kind, sg.amount, spendNote(sg.text, item, null, 'personal'), item, cat);
+    if (parts.flat().length >= 2) splitFor = { e: personal[0], parts: parts }; // two words or more: the split is shown
+    added.unshift({ amount: sg.amount.toFixed(2), what: item || cat || (parts.length >= 2 ? parts.map(segText).join(', ') : '') });
   });
   const kindText = spend ? t.personalOutKind : t.personalInKind;
   if (added.length > 1) msg.textContent = t.addedMany.replace('{n}', added.length) + added.map(x => x.amount + (x.what ? ' ' + x.what : '')).join(', ') + ' (' + kindText + ')';
   else msg.textContent = t.addedTo + added[0].amount + ' - ' + kindText + (added[0].what ? ' · ' + added[0].what : '');
+  if (splitFor) {
+    const e = splitFor.e;
+    const remake = next => { // the user fixed the split: the entry's text follows
+      const texts = next.map(segText);
+      learnItems(texts, 'personal');
+      delete e.desc; delete e.cat;
+      const one = texts.length === 1 ? getItems('personal').concat(getItems('business')).find(x => normKey(x.name) === normKey(texts[0])) : null;
+      if (one) { e.item = one.name; e.note = one.name; } else { delete e.item; e.note = texts.join(', '); }
+      savePersonal(); renderPersonalPage();
+      msg.textContent = t.addedTo + e.amount.toFixed(2) + ' - ' + kindText + ' · ' + texts.join(' | ');
+    };
+    showSplit(msg, splitFor.parts, remake);
+    if (unsureSplit(splitFor.parts)) askSplit(splitFor.parts, 'personal', next => { remake(next); showSplit(msg, next, remake); });
+  }
 }
 
 // ===== הצעת עבודה (job quote), as in מלאכת סופר =====
@@ -6638,7 +6853,7 @@ function handleHomeTextNow(sentence, kind, msgEl) {
   // Spending with "לעסק" goes to the business spending (shown in "עסק"), not to a card.
   if (kind === 'job' && saysBusiness(sentence)) {
     item = itemB ? itemB.name : item;
-    addBusinessSpend(amount, spendNote(sentence, item, null), item, item ? '' : (catB || catP || {}).name);
+    addBusinessSpend(amount, spendNote(sentence, item, null, 'business'), item, item ? '' : (catB || catP || {}).name);
     msg.textContent = T().addedTo + amount.toFixed(2) + ' - ' + T().kinds.business + (item ? ' · ' + item : '');
     return;
   }
@@ -6646,7 +6861,7 @@ function handleHomeTextNow(sentence, kind, msgEl) {
   if (wantsPersonal(sentence)) {
     if (incomeWordIn(sentence) && sentenceAction(sentence) !== 'job') { kind = 'income'; item = ''; } // משכורת, בונוס...: income
     item = kind === 'income' ? '' : (itemP ? itemP.name : item);
-    const desc = kind === 'income' ? incomeDesc(sentence) : spendNote(sentence, item, null);
+    const desc = kind === 'income' ? incomeDesc(sentence) : spendNote(sentence, item, null, 'personal');
     addPersonalEntry(kind, amount, desc, item, item ? '' : ((catP || catB || {}).name || ''));
     msg.textContent = T().addedTo + amount.toFixed(2) + ' - ' + (kind === 'income' ? T().personalInKind : T().personalOutKind) + (item || desc ? ' · ' + (item || desc) : '');
     return;

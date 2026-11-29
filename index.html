@@ -386,7 +386,7 @@ body.compactBoxes .tile .rename, body.compactBoxes .tile .removeTile { width: 20
 /* Open card */
 .openedLine { color: var(--muted); font-size: 12px; }
 .titleEdit { width: 32px; height: 32px; padding: 0; border-radius: 10px; background: var(--surface2); color: var(--soft); font-size: 15px; }
-.top { flex-direction: row; justify-content: center; gap: 10px; margin-top: 6px; }
+.top { flex-direction: row; justify-content: center; align-items: flex-start; gap: 10px; margin-top: 6px; }
 .typeArea { width: auto; flex: 0 1 300px; }
 button.bigMic { width: 60px; height: 60px; border-radius: 30px; background: var(--red); color: #1A0B0A; font-size: 26px; box-shadow: 0 0 0 6px rgba(255,107,91,0.15); }
 button.bigMic.listening { background: var(--red); box-shadow: 0 0 0 8px rgba(255,107,91,0.25), 0 0 0 18px rgba(255,107,91,0.08); animation: micPulse 1.4s ease-in-out infinite; }
@@ -578,6 +578,29 @@ body.compactBoxes .tile .name { margin-top: 8px; }
 .typeArea { flex: 1 1 auto; max-width: 440px; }
 .jobDesc { display: block; width: 100%; min-height: 60px; resize: vertical; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-family: inherit; font-size: 15px; line-height: 1.4; box-sizing: border-box; }
 .jobDesc:focus { outline: none; border-color: var(--violet); }
+/* תיאור עבודה and הצעת עבודה: lists, one item per line */
+.lineList { display: flex; flex-direction: column; gap: 6px; }
+.lineRow { display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 6px; align-items: center; }
+.lineRow.withAmount { grid-template-columns: minmax(0, 1fr) 84px 34px; }
+.lineText, .lineAmount { width: 100%; height: 40px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; box-sizing: border-box; }
+.lineAmount { font-family: var(--num); text-align: end; }
+.lineAmount.bad { border-color: var(--red); }
+.lineText:focus, .lineAmount:focus { outline: none; border-color: var(--violet); }
+.lineAdd .lineText { border-style: dashed; background: transparent; }
+.lineAdd .lineText::placeholder, .lineAmount::placeholder { color: var(--muted); }
+.lineRow .lineDel, .lineAddBtn { width: 34px; height: 34px; padding: 0; border-radius: 10px; font-size: 13px; }
+.lineAddBtn { border: none; background: var(--violetBg); color: var(--violetText); font-size: 20px; font-weight: 700; cursor: pointer; }
+.quoteBox { margin-top: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface2); }
+.quoteHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: none; background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.quoteTitle { font-weight: 700; font-size: 15px; }
+.quoteTitle::after { content: ' \25BE'; color: var(--muted); }
+.quoteHead.open .quoteTitle::after { content: ' \25B4'; }
+.quoteSummary { font-size: 13px; color: var(--muted); font-family: var(--num); }
+.quoteBody { padding: 0 8px 8px; }
+.quoteTotalRow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: var(--blueBg); color: var(--blueText); }
+.quoteTotalLabel { font-weight: 700; }
+.quoteTotalValue { font-family: var(--num); font-weight: 700; font-size: 17px; margin-inline-end: auto; direction: ltr; }
+.quoteUse { height: 36px; padding: 0 12px; font-size: 13px; }
 .jobDesc::placeholder { color: var(--muted); }
 .jobToggleSum { font-family: var(--num); font-size: 22px; font-weight: 700; direction: ltr; color: var(--redText); }
 .jobSection.closed .jobBody { display: none; }
@@ -1271,7 +1294,15 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
       <button class="bigMic" id="micBtn" aria-label="מיקרופון" onclick="listen()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></button>
       <div class="typeArea">
         <!-- What this job is; saved with the card -->
-        <textarea id="jobDesc" class="jobDesc" rows="2" maxlength="300" data-p="jobDescPh" oninput="saveJobDesc(this.value)"></textarea>
+        <div class="lineList jobDescList" id="jobDescList"></div>
+        <!-- הצעת עבודה: lines with an optional amount, and their total -->
+        <div class="quoteBox">
+          <button class="quoteHead" id="quoteHead" type="button" aria-expanded="false" onclick="toggleQuote()"><span class="quoteTitle" data-t="quoteTitle"></span><span class="quoteSummary"></span></button>
+          <div class="quoteBody" id="quoteBody" style="display:none">
+            <div class="lineList" id="quoteList"></div>
+            <div class="quoteTotalRow" id="quoteTotalRow"></div>
+          </div>
+        </div>
       </div>
     </div>
     <div class="heard" id="heard"></div>
@@ -1337,7 +1368,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 66;
+const APP_VERSION = 67;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -2494,6 +2525,16 @@ const TEXT = {
     pickDescCard: heardText => 'שמעתי: "' + heardText + '"\nבלי סכום, אז זה תיאור עבודה. לאיזה כרטיס?',
     addJobSpend: 'הוספת הוצאת עבודה',
     jobDescPh: 'תיאור העבודה, למשל: צביעת דירה 3 חדרים',
+    quoteTitle: 'הצעת עבודה',
+    quoteEmpty: 'אין עדיין שורות',
+    quoteCount: n => n === 1 ? 'שורה אחת' : n + ' שורות',
+    quoteLinePh: 'שורה בהצעה, למשל: צביעת סלון',
+    quoteUseAsPrice: 'לקבוע כמחיר עבודה',
+    lineAddPh: '+ שורה נוספת',
+    lineAdd: 'הוספת שורה',
+    lineEdit: 'שורה',
+    lineDelete: 'מחיקת השורה',
+    lineAmountPh: 'סכום',
     jobPrice: 'מחיר עבודה',
     paidOf: (paid, price) => 'שולם ' + paid + ' מתוך ' + price + ' ₪',
     paidLeft: left => 'נשאר ' + left + ' ₪',
@@ -2788,6 +2829,16 @@ const TEXT = {
     pickDescCard: heardText => 'I heard: "' + heardText + '"\nNo amount, so it is a job description. For which card?',
     addJobSpend: 'Add a job expense',
     jobDescPh: 'What the job is, for example: painting a 3-room flat',
+    quoteTitle: 'Job quote',
+    quoteEmpty: 'No lines yet',
+    quoteCount: n => n === 1 ? '1 line' : n + ' lines',
+    quoteLinePh: 'A quote line, for example: painting the living room',
+    quoteUseAsPrice: 'Use as the job price',
+    lineAddPh: '+ another line',
+    lineAdd: 'Add a line',
+    lineEdit: 'Line',
+    lineDelete: 'Delete the line',
+    lineAmountPh: 'Amount',
     jobPrice: 'Job price',
     paidOf: (paid, price) => 'Paid ' + paid + ' of ' + price + ' ₪',
     paidLeft: left => 'Left ' + left + ' ₪',
@@ -2905,7 +2956,7 @@ function applyLang() {
   renderHome();
   renderPersonal();
   renderSummaries();
-  if (currentId) { showName(); render(); }
+  if (currentId) { showName(); render(); drawJobDesc(); drawQuote(); }
 }
 function toggleLang() {
   lang = (lang === 'he') ? 'en' : 'he';
@@ -5708,6 +5759,123 @@ async function addIncome() {
   heard.textContent = T().addedTo + amount.toFixed(2) + ' - ' + T().kinds.income;
 }
 
+// ===== תיאור עבודה and הצעת עבודה as lists, one item per line =====
+// The description is still saved as text (b.desc), one line per item, so voice, backup, sharing and older data keep
+// working; older descriptions are simply split into lines. The quote lines are saved as b.quote: [{ text, amount }]
+// (the amount is optional). The quote's total can be made the card's job price with one tap.
+function descLines(b) { return String((b && b.desc) || '').split(/\r?\n|•/).map(x => x.trim()).filter(Boolean); }
+function setDescLines(b, lines) { b.desc = lines.map(x => String(x || '').trim()).filter(Boolean).join('\n'); saveBoxes(); }
+function quoteLines(b) { return Array.isArray(b && b.quote) ? b.quote.filter(x => x && typeof x === 'object') : []; }
+function quoteTotal(lines) { return lines.reduce((s, x) => s + (typeof x.amount === 'number' && x.amount > 0 ? x.amount : 0), 0); }
+let quoteOpen = false; // the quote list is folded until its title is tapped
+// One list editor for both: each line is a box to type in, with ✕ to delete it, and a last empty line to add one.
+// o: { el, lines, withAmount, onSave(lines), placeholder, after() }
+function drawLineList(o) {
+  const t = T();
+  const el = o.el;
+  el.innerHTML = '';
+  const lines = o.lines.map(x => o.withAmount ? { text: x.text || '', amount: typeof x.amount === 'number' ? x.amount : null } : String(x));
+  const save = redraw => { o.onSave(lines.filter(x => o.withAmount ? (String(x.text).trim() || x.amount) : String(x).trim())); if (redraw) drawLineList(Object.assign({}, o, { lines: o.withAmount ? lines.filter(x => String(x.text).trim() || x.amount) : lines.filter(x => String(x).trim()) })); else if (o.after) o.after(); };
+  const amountBox = (value, onInput) => {
+    const a = document.createElement('input');
+    a.type = 'text'; a.inputMode = 'decimal'; a.className = 'lineAmount'; a.dir = 'ltr'; a.maxLength = 12;
+    a.placeholder = t.lineAmountPh; a.setAttribute('aria-label', t.lineAmountPh);
+    a.value = typeof value === 'number' ? String(value) : '';
+    a.oninput = () => { const v = a.value.trim() ? findAmount(a.value) : null; a.classList.toggle('bad', !!a.value.trim() && v === null); onInput(v); };
+    return a;
+  };
+  lines.forEach((line, i) => {
+    const row = document.createElement('div');
+    row.className = 'lineRow' + (o.withAmount ? ' withAmount' : '');
+    const txt = document.createElement('input');
+    txt.type = 'text'; txt.className = 'lineText'; txt.maxLength = 120;
+    txt.value = o.withAmount ? line.text : line;
+    txt.setAttribute('aria-label', t.lineEdit);
+    txt.oninput = () => { if (o.withAmount) line.text = txt.value; else lines[i] = txt.value; save(false); };
+    txt.onchange = () => { if (!(o.withAmount ? (txt.value.trim() || line.amount) : txt.value.trim())) save(true); }; // emptied: the line goes
+    txt.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const next = el.querySelectorAll('.lineText')[i + 1]; if (next) next.focus(); } };
+    row.appendChild(txt);
+    if (o.withAmount) row.appendChild(amountBox(line.amount, v => { line.amount = v; save(false); }));
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'del lineDel'; del.textContent = '✕';
+    del.title = t.lineDelete; del.setAttribute('aria-label', t.lineDelete);
+    del.onclick = ev => { ev.stopPropagation(); lines.splice(i, 1); save(true); };
+    row.appendChild(del);
+    el.appendChild(row);
+  });
+  // the new line
+  const add = document.createElement('div');
+  add.className = 'lineRow lineAdd' + (o.withAmount ? ' withAmount' : '');
+  const nt = document.createElement('input');
+  nt.type = 'text'; nt.className = 'lineText'; nt.maxLength = 120;
+  nt.placeholder = lines.length ? t.lineAddPh : o.placeholder;
+  nt.setAttribute('aria-label', t.lineAdd);
+  let na = null;
+  const commit = () => {
+    const text = nt.value.trim(), amount = na && na.value.trim() ? findAmount(na.value) : null;
+    if (!text && !amount) return;
+    lines.push(o.withAmount ? { text: text, amount: amount } : text);
+    save(true);
+    const again = el.querySelector('.lineAdd .lineText'); // ready for the next line
+    if (again) again.focus();
+  };
+  nt.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); commit(); } };
+  add.appendChild(nt);
+  if (o.withAmount) { na = amountBox(null, () => {}); na.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); commit(); } }; add.appendChild(na); }
+  const plus = document.createElement('button');
+  plus.type = 'button'; plus.className = 'lineAddBtn'; plus.textContent = '+';
+  plus.title = t.lineAdd; plus.setAttribute('aria-label', t.lineAdd);
+  plus.onclick = ev => { ev.stopPropagation(); commit(); };
+  add.appendChild(plus);
+  el.appendChild(add);
+  if (o.after) o.after();
+}
+// The card's תיאור עבודה list
+function drawJobDesc() {
+  const b = cur();
+  if (!b) return;
+  drawLineList({ el: document.getElementById('jobDescList'), lines: descLines(b), withAmount: false, placeholder: T().jobDescPh,
+    onSave: lines => setDescLines(b, lines) });
+}
+// The card's הצעת עבודה: a folded title (lines and total), and when open the lines with their amounts and the total
+function drawQuote() {
+  const t = T();
+  const b = cur();
+  if (!b) return;
+  const lines = quoteLines(b);
+  const head = document.getElementById('quoteHead');
+  const body = document.getElementById('quoteBody');
+  const summary = () => {
+    const ls = quoteLines(b), tot = quoteTotal(ls);
+    head.querySelector('.quoteSummary').textContent = ls.length ? t.quoteCount(ls.length) + (tot ? ' · ' + money0(tot) + ' ₪' : '') : t.quoteEmpty;
+  };
+  head.setAttribute('aria-expanded', quoteOpen ? 'true' : 'false');
+  head.classList.toggle('open', quoteOpen);
+  body.style.display = quoteOpen ? '' : 'none';
+  summary();
+  if (!quoteOpen) return;
+  const list = document.getElementById('quoteList');
+  const totalRow = document.getElementById('quoteTotalRow');
+  const showTotal = () => {
+    const ls = quoteLines(b), tot = quoteTotal(ls);
+    totalRow.innerHTML = '';
+    totalRow.style.display = ls.some(x => typeof x.amount === 'number' && x.amount > 0) ? '' : 'none';
+    if (!tot) return;
+    totalRow.append(cell(t.totalLabel, 'quoteTotalLabel'), cell(money0(tot) + ' ₪', 'quoteTotalValue'));
+    if (b.price !== tot) {
+      const use = document.createElement('button');
+      use.type = 'button'; use.className = 'fileBtn quoteUse'; use.textContent = t.quoteUseAsPrice;
+      use.onclick = ev => { ev.stopPropagation(); b.price = tot; saveBoxes(); render(); renderHome(); renderSummaries(); heard.textContent = t.quoteSaved(money0(tot), boxLabel(b, boxes.indexOf(b))); showTotal(); };
+      totalRow.appendChild(use);
+    }
+    summary();
+  };
+  drawLineList({ el: list, lines: lines, withAmount: true, placeholder: t.quoteLinePh,
+    onSave: ls => { b.quote = ls.map(x => ({ text: String(x.text || '').trim(), amount: typeof x.amount === 'number' && x.amount > 0 ? x.amount : null })); saveBoxes(); },
+    after: showTotal });
+}
+function toggleQuote() { quoteOpen = !quoteOpen; drawQuote(); }
+
 // Adds what was said to a card's job description (on a new line after what is already there).
 // When the card already has a description, a small window asks: add to it, or replace it (tap or say it).
 function addToJobDesc(b, text, msgEl, where) {
@@ -5718,7 +5886,7 @@ function addToJobDesc(b, text, msgEl, where) {
   const put = desc => {
     b.desc = desc;
     saveBoxes();
-    if (currentId === b.id) document.getElementById('jobDesc').value = b.desc;
+    if (currentId === b.id) drawJobDesc();
     if (msgEl) msgEl.textContent = t.descAdded + (where ? ' (' + where + ')' : '') + ': "' + text + '"';
   };
   if (!String(b.desc || '').trim()) { put(text); return; }
@@ -6096,7 +6264,9 @@ function openApp(id) {
   document.getElementById('home').style.display = 'none';
   document.getElementById('app').style.display = 'flex';
   document.getElementById('pctBox').value = cur().pct;
-  document.getElementById('jobDesc').value = cur().desc || '';
+  quoteOpen = false;
+  drawJobDesc();
+  drawQuote();
   heard.textContent = ''; // no hint text; only what was added shows here
   showName();
   render();

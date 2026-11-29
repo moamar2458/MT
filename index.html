@@ -669,6 +669,10 @@ html[dir=ltr] .jobBody .total { text-align: start; }
 #personalCards .card.outCard.lTop::after { inset-inline-end: 100%; }
 html[dir=rtl] #personalCards .card.inCard.lTop::after, html[dir=ltr] #personalCards .card.outCard.lTop::after { background: radial-gradient(circle at 0 0, transparent 14px, var(--lLine) 14px, var(--lLine) 16px, var(--lBg) 16px); }
 html[dir=ltr] #personalCards .card.inCard.lTop::after, html[dir=rtl] #personalCards .card.outCard.lTop::after { background: radial-gradient(circle at 100% 0, transparent 14px, var(--lLine) 14px, var(--lLine) 16px, var(--lBg) 16px); }
+/* אישי בלבד: the נכנס box is the light teal-green of the app icon (around the mic), with dark writing on it */
+body.personalOnly #personalCards .card.inCard, body.personalOnly #personalCards .card.inBody { background: #2DD4BF; border-color: #14B8A6; --lBg: #2DD4BF; --lLine: #14B8A6; }
+body.personalOnly #personalCards .card.inCard:not(.open):hover { background: #5EEAD4; }
+body.personalOnly #personalCards .card.inCard h3, body.personalOnly #personalCards .card.inCard .total { color: #053B35; }
 /* More room for the description inside the open box */
 #personalPage .perLine { grid-template-columns: 74px minmax(0, 1fr) minmax(64px, auto) 32px 32px; gap: 6px; }
 #personalPage .perLine button.edit, #personalPage .perLine button.del { width: 32px; height: 32px; }
@@ -1412,7 +1416,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 80;
+const APP_VERSION = 81;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -1793,17 +1797,51 @@ function allEntries() {
   boxes.forEach(b => (b.entries || []).forEach(e => set.add(e)));
   return set;
 }
+// What was there before the last spoken sentence, so "ביטול" in its new-item question can undo all of it.
+let voiceBefore = null;
+function takeVoiceBefore() {
+  return { entries: allEntries(), boxIds: new Set(boxes.map(b => b.id)), repeats: new Set(getRepeats().map(r => r.id)),
+    items: { personal: getItems('personal').map(x => normKey(x.name)), business: getItems('business').map(x => normKey(x.name)) },
+    cats: { personal: getCats('personal').map(normKey), business: getCats('business').map(normKey) } };
+}
+// Undo a spoken sentence: its entries, a card it opened, and the items and categories it added are taken away.
+function undoVoice(before) {
+  if (!before) return;
+  const keep = e => before.entries.has(e);
+  const p = personal.filter(keep), bs = businessSpend.filter(keep);
+  if (p.length !== personal.length) { personal = p; savePersonal(); }
+  if (bs.length !== businessSpend.length) { businessSpend = bs; saveBusiness(); }
+  let bx = false;
+  const nb = boxes.filter(b => before.boxIds.has(b.id));
+  if (nb.length !== boxes.length) { boxes = nb; bx = true; if (currentId && !cur()) closeApp(); }
+  boxes.forEach(b => { if (b.entries) { const l = b.entries.filter(keep); if (l.length !== b.entries.length) { b.entries = l; bx = true; } } });
+  if (bx) saveBoxes();
+  const reps = getRepeats(), keptR = reps.filter(r => before.repeats.has(r.id)); // a "תשלום קבוע" it made
+  if (keptR.length !== reps.length) saveRepeats(keptR);
+  ['personal', 'business'].forEach(sc => {
+    const it = getItems(sc), keptI = it.filter(x => before.items[sc].indexOf(normKey(x.name)) >= 0);
+    if (keptI.length !== it.length) saveItems(keptI, sc);
+    const cs = getCats(sc), keptC = cs.filter(c => before.cats[sc].indexOf(normKey(c)) >= 0);
+    if (keptC.length !== cs.length) saveCats(keptC, sc);
+  });
+  undoVoice.count = (undoVoice.count || 0) + 1;
+  document.querySelectorAll('.splitStrip').forEach(x => x.remove());
+  if (booted) { renderHome(); renderSummaries(); renderBusiness(); if (currentId) render(); }
+  if (document.getElementById('personalPage').style.display === 'block') renderPersonalPage();
+}
 function voiceRepeat(sentence, msgEl, run) {
   document.querySelectorAll('.splitStrip').forEach(x => x.remove()); // the last split is shown until the next sentence
+  voiceBefore = takeVoiceBefore();
   setTimeout(() => askPendingItems(msgEl), 350); // new items said: which category?
   const r = takeRepeatWords(sentence);
   if (!r.repeat) return run(sentence);
-  const before = allEntries();
+  const before = allEntries(), undos = undoVoice.count || 0;
   run(r.text);
-  markNewRepeating(before, msgEl, 0);
+  markNewRepeating(before, msgEl, 0, undos);
 }
-function markNewRepeating(before, msgEl, tries) {
-  if (document.querySelector('[id$="Overlay"].show') && tries < 600) { setTimeout(() => markNewRepeating(before, msgEl, tries + 1), 400); return; }
+function markNewRepeating(before, msgEl, tries, undos) {
+  if (document.querySelector('[id$="Overlay"].show') && tries < 600) { setTimeout(() => markNewRepeating(before, msgEl, tries + 1, undos), 400); return; }
+  if ((undoVoice.count || 0) !== (undos || 0)) return; // cancelled with "ביטול": nothing was saved
   const added = [...allEntries()].filter(e => !before.has(e));
   added.forEach(e => setEntryRepeat(e, true));
   if (added.length && msgEl) msgEl.textContent = (msgEl.textContent ? msgEl.textContent + ' · ' : '') + T().repeatSaved;
@@ -2582,6 +2620,7 @@ const TEXT = {
     catsTaught: list => 'נשמרו קטגוריות: ' + list.join(' | ') + '.',
     whichCat: name => name + ' זה פריט חדש. באיזו קטגוריה?',
     skipBtn: 'דלג',
+    voiceCancelled: 'בוטל. שום דבר לא נשמר.',
     catSayHint: 'אפשר לומר, למשל: "באוכל", "לאוכל" או "בתוך אוכל". "דלג" - בלי קטגוריה.',
     itemInCat: (item, cat) => '"' + item + '" נשמר בקטגוריה "' + cat + '".',
     splitHere: 'לחלק כאן',
@@ -2904,6 +2943,7 @@ const TEXT = {
     catsTaught: list => 'Categories saved: ' + list.join(' | ') + '.',
     whichCat: name => '"' + name + '" is a new item. Which category?',
     skipBtn: 'Skip',
+    voiceCancelled: 'Cancelled. Nothing was saved.',
     catSayHint: 'You can say, for example: "in food". "Skip" - no category.',
     itemInCat: (item, cat) => '"' + item + '" saved in the category "' + cat + '".',
     splitHere: 'Split here',
@@ -5664,7 +5704,7 @@ function toHebrewLetters(text) {
 // is open) the app asks "X זה פריט חדש. באיזו קטגוריה?" and opens the mic. A chosen category is saved with the
 // item (and the entry that was just saved goes into it too); "דלג" leaves it as it was said, with no category.
 const pendingNewItems = [];
-function queueNewItem(name, scope) { if (!pendingNewItems.some(x => normKey(x.name) === normKey(name))) pendingNewItems.push({ name: name, scope: scope }); }
+function queueNewItem(name, scope) { if (!pendingNewItems.some(x => normKey(x.name) === normKey(name))) pendingNewItems.push({ name: name, scope: scope, before: voiceBefore }); }
 let askNewTimer = null;
 function askPendingItems(msg, tries) {
   clearTimeout(askNewTimer);
@@ -5674,7 +5714,10 @@ function askPendingItems(msg, tries) {
   const byScope = {};
   list.forEach(x => { (byScope[x.scope] = byScope[x.scope] || []).push(x.name); });
   const scopes = Object.keys(byScope);
-  const run = () => { const sc = scopes.shift(); if (sc) askItemCategories(byScope[sc], sc, msg, run); };
+  const before = (list.find(x => x.before) || {}).before || null; // the sentence that brought these items
+  // "ביטול": nothing of that sentence stays, and the other questions are not asked
+  const cancel = () => { undoVoice(before); pendingNewItems.length = 0; if (msg) msg.textContent = T().voiceCancelled; };
+  const run = () => { const sc = scopes.shift(); if (sc) askItemCategories(byScope[sc], sc, msg, run, cancel); };
   run();
 }
 
@@ -5704,9 +5747,75 @@ function parseTaught(text) {
   flush(after ? curKind : '');
   return out.filter((x, i) => out.findIndex(y => y.name === x.name && y.kind === x.kind) === i);
 }
+// One category and its items in one sentence, in any order: "פריט מקרר לקטגוריה חומרים", "מקרר פריט לקטגוריה חומרים",
+// "קטגוריה חומרים, פריט מקרר, פריט שולחן וכיסא פריט", "חומרים קטגוריה, מקרר פריט". Returns { cat, items } or null
+// (no category, more than one, or no items: then each name is taught on its own, as before).
+function parseTaughtLinked(text) {
+  const isItemKey = w => /^[ו]?ה?פריט(ים)?$/.test(w) || /^items?$/i.test(w);
+  const isCatKey = w => /^[ו]?[לב]?ה?קטגורי(ה|ות|ת)$/.test(w) || /^(in|into|to)?category$/i.test(w);
+  const little = w => /^(זה|זאת|הוא|היא|גם|עוד|את|של|שייך|שייכת|is|a|an|the|in|into|to)$/i.test(w);
+  const words = String(text || '').replace(/[.،;:!?]/g, ' ').replace(/,/g, ' , ').split(/\s+/).filter(Boolean);
+  const catAt = words.map((w, i) => isCatKey(w) ? i : -1).filter(i => i >= 0);
+  if (catAt.length !== 1 || !words.some(isItemKey)) return null;
+  const ci = catAt[0], plainKey = /^[ו]?ה?קטגורי/.test(words[ci]) && !/^[ו]?[לב]/.test(words[ci].replace(/^ו(?=[לב]?ה?קטגורי)/, '')) ;
+  // The category's name: after the key ("לקטגוריה חומרים", or "קטגוריה" first), else the words just before it.
+  const stop = w => w === ',' || isItemKey(w) || isCatKey(w);
+  let a = ci + 1, b = a;
+  while (b < words.length && !stop(words[b])) b++;
+  let from, to;
+  if (b > a && (!plainKey || ci === 0 || words[ci - 1] === ',' || b === words.length || words[b] === ',')) { from = a; to = b; }
+  else { to = ci; from = ci; while (from > 0 && !stop(words[from - 1])) from--; }
+  const catWords = words.slice(from, to).filter(w => !little(w));
+  if (!catWords.length) return null;
+  const cat = unmarkSizes(catWords.join(' '));
+  // The rest: items. Pieces between commas; a piece with more than one "פריט" is cut where a word starts with ו.
+  const rest = words.slice(0, Math.min(from, ci)).concat([','], words.slice(Math.max(to, ci + 1)));
+  const items = [];
+  let piece = [];
+  const take = () => {
+    const keys = piece.filter(isItemKey).length;
+    let parts = [piece];
+    if (keys > 1) {
+      parts = [[]];
+      piece.forEach(w => { if (!isItemKey(w) && /^ו[^\d\s]{2,}/.test(w) && !isNumberWord(w) && parts[parts.length - 1].some(x => !isItemKey(x))) parts.push([w.slice(1)]); else parts[parts.length - 1].push(w); });
+    }
+    parts.forEach(pt => {
+      if (!pt.some(isItemKey)) return;
+      const nm = pt.filter(w => !isItemKey(w) && !little(w));
+      if (nm.length && /^ו.{3,}$/.test(nm[0]) && !isNumberWord(nm[0])) nm[0] = nm[0].slice(1);
+      if (nm.length) items.push(unmarkSizes(nm.join(' ')));
+    });
+    piece = [];
+  };
+  rest.forEach(w => { if (w === ',') take(); else piece.push(w); });
+  take();
+  const uniq = items.filter((x, i) => items.findIndex(y => normKey(y) === normKey(x)) === i && normKey(x) !== normKey(cat));
+  return uniq.length ? { cat: cat, items: uniq } : null;
+}
 function parseTaughtItems(text) { return parseTaught(text).filter(x => x.kind === 'item').map(x => x.name); }
 // Saves what was taught (categories first, then items) and remembers it. Returns the items (names).
 function teachItems(text, scope) {
+  const linked = parseTaughtLinked(text);
+  if (linked && scope) {
+    // the category (made if new) and its items, each put inside it - no question asked
+    const list = getCats(scope);
+    const real = list.find(c => normKey(c) === normKey(linked.cat)) || linked.cat;
+    if (list.indexOf(real) < 0) { list.push(real); saveCats(list, scope); }
+    learnItems(linked.items, scope);
+    const its = getItems(scope);
+    linked.items.forEach(n => {
+      let it = its.find(x => normKey(x.name) === normKey(n));
+      if (!it) { const other = scopeOf(scope) === 'personal' ? 'business' : 'personal'; if (getItems(other).some(x => normKey(x.name) === normKey(n))) { it = { name: n, cat: '' }; its.push(it); } }
+      if (it) it.cat = real;
+    });
+    saveItems(its, scope);
+    linked.items.forEach(n => { const w = markSizes(n).split(/\s+/).filter(Boolean); w.forEach((x, j) => { if (j) learnSplit(w[j - 1], x, false); }); });
+    linked.items.forEach(n => fileEntriesUnder(n));
+    teachItems.lastCats = [real];
+    teachItems.lastLinked = real;
+    return linked.items;
+  }
+  teachItems.lastLinked = '';
   const taught = parseTaught(text);
   const cats = taught.filter(x => x.kind === 'cat').map(x => x.name);
   if (cats.length && scope) { const list = getCats(scope); cats.forEach(c => { if (!list.some(x => normKey(x) === normKey(c))) list.push(c); }); saveCats(list, scope); }
@@ -5718,7 +5827,8 @@ function teachItems(text, scope) {
 }
 // After teaching: for each new item that has no category, ask which category (the mic opens). Answers in any form:
 // "לחם באוכל", "לחם בתוך אוכל", "לחם לאוכל", "לחם בקטגוריה אוכל", or just "אוכל". A new name makes a new category.
-function askItemCategories(items, scope, msg, done) {
+// "דלג": the entry stays as it was said, with no category. "ביטול" (button or voice): onCancel - nothing is saved.
+function askItemCategories(items, scope, msg, done, onCancel) {
   const t = T();
   const todo = items.filter(n => { const it = getItems(scope).find(x => normKey(x.name) === normKey(n)); return it && !it.cat; });
   const next = () => {
@@ -5740,11 +5850,12 @@ function askItemCategories(items, scope, msg, done) {
     // the longest category that the answer names wins ("אוכל טרי" before "אוכל")
     const best = a => cats.slice().sort((x, y) => y.length - x.length).find(c => catInAnswer(a, name, [c])) || '';
     const skip = a => /(דלג|תדלג|לדלג|בלי קטגוריה|ללא קטגוריה|^בלי$|^ללא$|skip|no category|none)/i.test(String(a || '').trim());
-    const options = cats.map(c => ({ label: c, match: a => !skip(a) && best(a) === c, pick: () => put(c) }));
+    const no = a => skip(a) || saysCancel(a); // "ביטול" is never a category name
+    const options = cats.map(c => ({ label: c, match: a => !no(a) && best(a) === c, pick: () => put(c) }));
     // any other answer: the words left (after the item's name and "ב / ל / בתוך / בקטגוריה") are the category
-    options.push({ label: '', hidden: true, match: a => !skip(a) && !best(a) && !!catInAnswer(a, name, null), pick: said => put(catInAnswer(said, name, null)) });
-    options.unshift({ label: t.skipBtn, cls: 'pickBusiness skipBtn', match: skip, pick: () => next() });
-    showPick(t.whichCat(name), options, () => next(), 'catSayHint');
+    options.push({ label: '', hidden: true, match: a => !no(a) && !best(a) && !!catInAnswer(a, name, null), pick: said => put(catInAnswer(said, name, null)) });
+    options.unshift({ label: t.skipBtn, cls: 'pickBusiness skipBtn', match: a => skip(a) && !saysCancel(a), pick: () => next() });
+    showPick(t.whichCat(name), options, () => { if (onCancel) onCancel(); }, 'catSayHint');
   };
   next();
 }
@@ -5783,7 +5894,8 @@ function taughtByVoice(sentence, msg, scope) {
   const t = T();
   const items = teachItems(unmarkSizes(sentence), scope), cats = teachItems.lastCats || [];
   if (!items.length && !cats.length) { msg.textContent = t.heardWord + ' "' + unmarkSizes(sentence) + '"'; return; }
-  msg.textContent = (cats.length ? t.catsTaught(cats) + ' ' : '') + (items.length ? t.itemsTaught(items) : '');
+  msg.textContent = teachItems.lastLinked ? items.map(n => t.itemInCat(n, teachItems.lastLinked)).join(' · ')
+    : (cats.length ? t.catsTaught(cats) + ' ' : '') + (items.length ? t.itemsTaught(items) : '');
   if (document.getElementById('personalPage').style.display === 'block') renderPersonalPage();
 }
 // ===== Items in one sentence: how it is split, shown, fixed and learned =====
@@ -7026,10 +7138,10 @@ function handlePersonalOnly(sentence, kind, msg, forced) {
 }
 
 // ===== הצעת עבודה (job quote), as in מלאכת סופר =====
-// "הצעת עבודה 8000 לדוד", "הצעת מחיר 5000 יפית", "הצעה 3000" (also "ההצעה", "בהצעת מחיר"...): the amount is the card's
+// "הצעת עבודה 8000 לדוד", "הצעת מחיר 5000 יפית", "מחיר עבודה 6000 ספיר", "הצעה 3000" (also "ההצעה", "בהצעת מחיר"...): the amount is the card's
 // job price (the money-in box then fills as it is paid), not money in. On the first page's mics the name says which
 // card (a new name: asks to open a new card; no name: asks which card). On a card's own mic it is that card.
-const QUOTE_RE = /(^|\s)[והבל]{0,2}הצע(?:ת|ה|ות)(?:\s+ה?(?:מחיר|עבודה))?(?=[\s:,.\-]|$)|(^|\s)(?:job\s+quote|price\s+quote|quote|full\s+price)(?=[\s:,.\-]|$)/i;
+const QUOTE_RE = /(^|\s)[והבל]{0,2}(?:הצע(?:ת|ה|ות)(?:\s+ה?(?:מחיר|עבודה))?|מחיר\s+ה?עבודה)(?=[\s:,.\-]|$)|(^|\s)(?:job\s+quote|price\s+quote|quote|full\s+price)(?=[\s:,.\-]|$)/i;
 function setQuote(sentence, msg, card) {
   const t = T();
   const rest = sentence.replace(QUOTE_RE, ' ').replace(/\s+/g, ' ').trim();

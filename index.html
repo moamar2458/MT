@@ -1404,7 +1404,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 76;
+const APP_VERSION = 77;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -7260,6 +7260,112 @@ document.getElementById('toFront').onclick = () => {
   showStartPage(true);
   document.getElementById('startMsg').textContent = hint('startHint');
 };
+
+// ---- Swipe between pages ----
+// Finger moving left to right = forward: first page → ניהול כספים → אישי (in אישי בלבד: first page → אישי).
+// Right to left = back one page. Only a clear sideways swipe counts, so scrolling and taps work as before;
+// nothing happens while a popup is open or a mic is listening, or inside an open box.
+(() => {
+  const PAGE_IDS = ['startPage', 'personalPage', 'homeRow', 'middleArea', 'fileBar', 'versionCards'];
+  const shown = id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none'; };
+  const whereAmI = () => {
+    if (shown('startPage')) return 'front';
+    if (currentId) return null; // inside a box: no swiping
+    if (shown('personalPage')) return 'personal';
+    if (shown('homeRow')) return 'cards';
+    return null;
+  };
+  // What a swipe does from here: dir 1 = left to right (forward), -1 = right to left (back).
+  const navFor = (where, dir) => {
+    const only = personalOnly();
+    if (dir > 0) {
+      if (where === 'front') return only ? openPersonalPage : () => document.getElementById('enterBtn').onclick();
+      if (where === 'cards' && !only) return openPersonalPage;
+      return null;
+    }
+    if (where === 'personal') return () => document.getElementById('toFront').onclick(); // אישי → ניהול כספים (or the first page in אישי בלבד)
+    if (where === 'cards') return goFrontPage;
+    return null;
+  };
+  const blocked = () =>
+    [...document.querySelectorAll('[id$="Overlay"]')].some(e => getComputedStyle(e).display !== 'none') ||
+    !!document.querySelector('.listening') || !!activeRec;
+  // The parts that slide: everything on the page except buttons pinned to the screen (they only fade).
+  const isFixed = e => getComputedStyle(e).position === 'fixed';
+  const parts = () => {
+    const move = [], fade = [];
+    const walk = el => {
+      if (isFixed(el)) { fade.push(el); return; }
+      if ([...el.querySelectorAll('*')].some(isFixed)) { [...el.children].forEach(walk); return; }
+      move.push(el);
+    };
+    PAGE_IDS.filter(shown).forEach(id => walk(document.getElementById(id)));
+    return { move, fade };
+  };
+  const set = (p, x, op, ms) => {
+    const tr = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.2,1), opacity ${ms}ms ease` : 'none';
+    p.move.forEach(e => { e.style.transition = tr; e.style.transform = x ? `translateX(${x}px)` : ''; e.style.opacity = op === 1 ? '' : op; });
+    p.fade.forEach(e => { e.style.transition = tr; e.style.opacity = op === 1 ? '' : op; });
+  };
+  const clear = p => { p.move.concat(p.fade).forEach(e => { e.style.transition = ''; e.style.transform = ''; e.style.opacity = ''; }); };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const sideScroller = el => {
+    for (; el && el !== document.body; el = el.parentElement) {
+      if (el.matches('input, textarea, select')) return true;
+      const ox = getComputedStyle(el).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth + 2) return true;
+    }
+    return false;
+  };
+  let g = null, busy = false;
+  document.addEventListener('touchstart', e => {
+    g = null;
+    if (busy || e.touches.length !== 1 || blocked() || sideScroller(e.target)) return;
+    const where = whereAmI();
+    if (!where) return;
+    const t = e.touches[0];
+    g = { x: t.clientX, y: t.clientY, t: Date.now(), where, mode: null, dx: 0, p: null };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!g) return;
+    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.mode) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { g = null; return; } // scrolling up or down
+      if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      g.mode = 'side'; g.p = parts();
+    }
+    e.preventDefault();
+    g.dx = dx;
+    const can = !!navFor(g.where, dx > 0 ? 1 : -1);
+    const x = can ? dx * 0.6 : dx * 0.12; // no page that way: only a small give
+    if (!calm.matches) set(g.p, x, can ? Math.max(0.35, 1 - Math.abs(dx) / 600) : 1, 0);
+  }, { passive: false });
+  const end = () => {
+    if (!g || g.mode !== 'side') { g = null; return; }
+    const { dx, p, where } = g, ms = Date.now() - g.t;
+    g = null;
+    const dir = dx > 0 ? 1 : -1, nav = navFor(where, dir);
+    const go = nav && (Math.abs(dx) > 80 || (Math.abs(dx) > 40 && Math.abs(dx) / ms > 0.45));
+    if (!go) { if (calm.matches) clear(p); else { set(p, 0, 1, 200); setTimeout(() => clear(p), 220); } return; }
+    if (blocked()) { clear(p); return; }
+    if (calm.matches) { clear(p); nav(); window.scrollTo(0, 0); return; }
+    busy = true;
+    set(p, dir * innerWidth, 0, 170); // the old page slides out
+    setTimeout(() => {
+      clear(p);
+      nav();
+      window.scrollTo(0, 0);
+      const q = parts();
+      set(q, -dir * innerWidth * 0.35, 0, 0); // the new page comes in from the other side
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        set(q, 0, 1, 230);
+        setTimeout(() => { clear(q); busy = false; }, 250);
+      }));
+    }, 170);
+  };
+  document.addEventListener('touchend', end);
+  document.addEventListener('touchcancel', () => { if (g && g.p) clear(g.p); g = null; });
+})();
 </script>
 </body>
 </html>

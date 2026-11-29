@@ -358,6 +358,9 @@ body.compactBoxes .tile .rename, body.compactBoxes .tile .removeTile { width: 20
 .viewTab.catToggle.active { background: transparent; box-shadow: inset 0 0 0 2px var(--blueText); color: var(--blueText); }
 .viewTab.catToggle.active::before { content: '✓ '; }
 .periodRow.catGroup.open { background: var(--surface2); border-radius: 10px; }
+.periodRow.byName.open { background: var(--surface2); border-radius: 10px; }
+.byNameDetail { margin: 2px 0 8px; padding: 6px 8px 8px; border-radius: 12px; background: var(--bg); }
+.byNameOpen { height: 34px; padding: 0 12px; font-size: 13px; margin-bottom: 6px; }
 .detailLine:has(.detailEdit) { grid-template-columns: auto 1fr auto 30px; }
 .detailLine .detailEdit { width: 30px; height: 30px; font-size: 13px; }
 #personalList .periodRow.totalRow { background: var(--blueBg); color: var(--blueText); }
@@ -852,11 +855,11 @@ body.personalOnly #startBlue.listening .iconArt { animation: iconListen 1.4s eas
    on the right, "הכנסה" next to it. Light inside in light mode, dark in dark mode. */
 #startGreen .barLabel { display: none; }
 #startGreen .barArt { display: none; }
-body.personalOnly #startGreen { flex-direction: row-reverse; justify-content: flex-start; gap: 14px; width: min(340px, 86vw); height: 66px; padding: 0 10px; border-radius: 999px; background: var(--greenBg); border: 1.5px solid var(--greenLine); color: var(--greenText); }
+body.personalOnly #startGreen { flex-direction: row-reverse; justify-content: flex-start; gap: 14px; width: calc((min(236px, 62vw, 28vh) + min(180px, 54vw)) / 2); height: 62px; /* halfway between the big button and the אישי button */ padding: 0 10px; border-radius: 999px; background: var(--greenBg); border: 1.5px solid var(--greenLine); color: var(--greenText); }
 body.personalOnly #startGreen .micIcon { width: 48px; height: 48px; border-radius: 24px; flex: 0 0 auto; background: var(--green); color: #062016; font-size: 22px; }
-body.personalOnly #startGreen .micIcon { width: 54px; height: 54px; border-radius: 27px; background: #A7F3D0; }
+body.personalOnly #startGreen .micIcon { width: 50px; height: 50px; border-radius: 25px; background: linear-gradient(135deg, #2DD4BF, #0F766E); box-shadow: 0 2px 8px rgba(15, 118, 110, 0.35); }
 body.personalOnly #startGreen .micIcon .ico { display: none; }
-body.personalOnly #startGreen .micIcon .barArt { display: block; width: 47px; height: 47px; }
+body.personalOnly #startGreen .micIcon .barArt { display: block; width: 44px; height: 44px; }
 body.personalOnly #startGreen .micLabel { display: none; }
 body.personalOnly #startGreen .barLabel { display: block; font-size: 21px; font-weight: 700; }
 body.personalOnly #startGreen.listening { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0.18); }
@@ -1136,7 +1139,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 <div id="startPage">
   <div class="startRow">
     <button class="startMic blue" id="startBlue"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startExpenses"></span><svg class="iconArt" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="micArtGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0F766E"/></linearGradient></defs><rect width="100" height="100" rx="22.5" fill="url(#micArtGrad)"/><rect x="35" y="13" width="30" height="46" rx="15" fill="#D9534F" stroke="#FFFFFF" stroke-width="3"/><g fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"><path d="M25 44 Q25 71 50 71 Q75 71 75 44"/><path d="M50 71 V81"/><path d="M39 84 H61"/></g><g transform="translate(40 26) scale(.2)" fill="none" stroke="#8A5509" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M22 78 V30 Q22 22 30 22 H50 Q58 22 58 30 V62"/><path d="M78 22 V70 Q78 78 70 78 H50 Q42 78 42 70 V38"/></g></svg></button>
-    <button class="startMic green" id="startGreen"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg><svg class="barArt" viewBox="16 6 68 84" aria-hidden="true"><g fill="none" stroke-linecap="round"><g stroke="#065F46" stroke-width="8"><path d="M25 44 Q25 71 50 71 Q75 71 75 44"/><path d="M50 71 V81"/><path d="M39 84 H61"/></g><g stroke="#FFFFFF" stroke-width="5"><path d="M25 44 Q25 71 50 71 Q75 71 75 44"/><path d="M50 71 V81"/><path d="M39 84 H61"/></g></g><rect x="34" y="12" width="32" height="48" rx="16" fill="#065F46"/><rect x="35.5" y="13.5" width="29" height="45" rx="14.5" fill="#065F46" stroke="#FFFFFF" stroke-width="3"/><g transform="translate(40 26) scale(.2)" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M22 78 V30 Q22 22 30 22 H50 Q58 22 58 30 V62"/><path d="M78 22 V70 Q78 78 70 78 H50 Q42 78 42 70 V38"/></g></svg></span><span class="micLabel" data-t="startIncome"></span><span class="micLabel barLabel" data-t="incomeBarLabel"></span></button>
+    <button class="startMic green" id="startGreen"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg><svg class="barArt" viewBox="20 8 60 80" aria-hidden="true"><g fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"><path d="M27 45 Q27 70 50 70 Q73 70 73 45"/><path d="M50 70 V80"/><path d="M39 83 H61"/></g><rect x="35" y="11" width="30" height="47" rx="15" fill="#064E3B" stroke="#FFFFFF" stroke-width="4.5"/><g transform="translate(39.5 24) scale(.21)" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M22 78 V30 Q22 22 30 22 H50 Q58 22 58 30 V62"/><path d="M78 22 V70 Q78 78 70 78 H50 Q42 78 42 70 V38"/></g></svg></span><span class="micLabel" data-t="startIncome"></span><span class="micLabel barLabel" data-t="incomeBarLabel"></span></button>
   </div>
   <div class="voiceWave" id="startWave" aria-hidden="true"></div>
   <button class="startMic purple" id="startPurple"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startNewCard"></span></button>
@@ -1189,7 +1192,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
       <button id="jobDayBtn" class="viewTab" onclick="setJobView('day')" data-t="daily"></button>
       <button id="jobWeekBtn" class="viewTab active" onclick="setJobView('week')" data-t="weekly"></button>
       <button id="jobMonthBtn" class="viewTab" onclick="setJobView('month')" data-t="monthly"></button>
-      <button id="jobNameBtn" class="viewTab" onclick="setJobView('name')" data-t="byName"></button>
+      <button id="jobNameBtn" class="viewTab catToggle" aria-pressed="false" onclick="setJobView('name')" data-t="byName"></button>
       <button id="jobCatBtn" class="viewTab catToggle" aria-pressed="false" onclick="setJobView('category')" data-t="byCategory"></button>
     </div>
     <div class="summaryList" id="jobSummaryList"></div>
@@ -1396,7 +1399,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 71;
+const APP_VERSION = 72;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -2392,6 +2395,7 @@ const TEXT = {
     startIncome: 'הכנסות',
     startNewCard: 'כרטיס חדש',
     noSpending: 'אין הוצאות עבודה בתקופה הזו.',
+    openCard: 'פתיחת הכרטיס',
     personalBtn: 'אישי',
     personalPageTitle: 'אישי',
     personalIn: 'נכנס',
@@ -2560,6 +2564,10 @@ const TEXT = {
     splitTitle: 'החלוקה לפריטים',
     incomeBarLabel: 'הכנסה',
     itemsTaught: list => 'נשמרו פריטים: ' + list.join(' | ') + '. בפעם הבאה הם יזוהו לבד.',
+    catsTaught: list => 'נשמרו קטגוריות: ' + list.join(' | ') + '.',
+    whichCat: name => 'לאיזו קטגוריה שייך "' + name + '"?',
+    catSayHint: 'אפשר לומר, למשל: "' + 'לחם באוכל' + '" או "לחם בקטגוריה אוכל".',
+    itemInCat: (item, cat) => '"' + item + '" נשמר בקטגוריה "' + cat + '".',
     splitHere: 'לחלק כאן',
     splitJoin: 'לחבר',
     splitHelp: 'לחיצה על מילה מחלקת לפניה, לחיצה על | מחברת. התיקון נזכר לפעם הבאה.',
@@ -2708,6 +2716,7 @@ const TEXT = {
     startIncome: 'Income',
     startNewCard: 'New card',
     noSpending: 'No job spending in this period.',
+    openCard: 'Open the card',
     personalBtn: 'Personal',
     personalPageTitle: 'Personal',
     personalIn: 'In',
@@ -2876,6 +2885,10 @@ const TEXT = {
     splitTitle: 'How it was split into items',
     incomeBarLabel: 'Income',
     itemsTaught: list => 'Items saved: ' + list.join(' | ') + '. Next time they are recognized by themselves.',
+    catsTaught: list => 'Categories saved: ' + list.join(' | ') + '.',
+    whichCat: name => 'Which category is "' + name + '" in?',
+    catSayHint: 'You can say, for example: "bread in food" or "bread in category food".',
+    itemInCat: (item, cat) => '"' + item + '" saved in the category "' + cat + '".',
     splitHere: 'Split here',
     splitJoin: 'Join',
     splitHelp: 'Tap a word to split before it, tap | to join. The fix is remembered for next time.',
@@ -3153,10 +3166,12 @@ const openSummaryRows = new Set(); // names clicked open in the job summary ("vi
 const periodFolds = new Map();      // date bars opened or closed by a click ("view|period" -> open)
 let personalView = 'week';
 // "לפי קטגוריה" is a switch of its own: it stays on while יומי / שבועי / חודשי change, a second tap turns it off.
-let jobByCat = false, personalByCat = false;
+// In סיכום העבודה "לפי קטגוריה" and "לפי שם" are two switches of their own; both work with יומי / שבועי / חודשי.
+let jobByCat = false, jobByName = false, personalByCat = false;
 function setJobView(v) {
-  if (v === 'category') { jobByCat = !jobByCat; if (jobByCat && jobView === 'name') jobView = 'week'; }
-  else { jobView = v; if (v === 'name') jobByCat = false; } // "לפי שם" has no periods
+  if (v === 'category') jobByCat = !jobByCat;
+  else if (v === 'name') jobByName = !jobByName;
+  else jobView = v;
   renderSummaries();
 }
 function setPersonalView(v) {
@@ -4727,9 +4742,70 @@ function renderSummaries() {
   document.getElementById('jobDayBtn').classList.toggle('active', jobView === 'day');
   document.getElementById('jobWeekBtn').classList.toggle('active', jobView === 'week');
   document.getElementById('jobMonthBtn').classList.toggle('active', jobView === 'month');
-  document.getElementById('jobNameBtn').classList.toggle('active', jobView === 'name');
+  document.getElementById('jobNameBtn').classList.toggle('active', jobByName);
+  document.getElementById('jobNameBtn').setAttribute('aria-pressed', jobByName ? 'true' : 'false');
   document.getElementById('jobCatBtn').classList.toggle('active', jobByCat);
   document.getElementById('jobCatBtn').setAttribute('aria-pressed', jobByCat ? 'true' : 'false');
+  // By name (on its own or with "by category"): each card is a line with its totals; a tap opens that card's
+  // periods (or, with "by category" on, its spending by category in each period).
+  if (jobByName) {
+    const list = document.getElementById('jobSummaryList');
+    list.innerHTML = '';
+    if (!boxes.length) { list.appendChild(cell(t.noPeriods, 'savedTitle')); return; }
+    const head = document.createElement('div');
+    head.className = 'periodRow head byName';
+    head.append(cell(''), cell(t.colIn), cell(t.colJob), cell(t.colLeft));
+    list.appendChild(head);
+    let ti = 0, tj = 0;
+    boxes.forEach((b, i) => {
+      const tt = boxTotals(b);
+      ti += tt.income; tj += tt.job;
+      const key = 'byname|' + b.id;
+      const open = openSummaryRows.has(key);
+      const row = document.createElement('div');
+      row.className = 'periodRow byName clickRow' + (open ? ' open' : '');
+      row.title = b.finished ? t.finishedOn + b.finished : '';
+      row.append(cell((open ? '▾ ' : '▸ ') + boxLabel(b, i) + (b.finished ? ' ✓' : ''), 'period'), cell(tt.income.toFixed(2)), cell(tt.job.toFixed(2)), cell((tt.income - tt.job).toFixed(2)));
+      row.onclick = () => { if (open) openSummaryRows.delete(key); else openSummaryRows.add(key); renderSummaries(); };
+      list.appendChild(row);
+      if (!open) return;
+      const sub = document.createElement('div');
+      sub.className = 'byNameDetail';
+      const go = document.createElement('button');
+      go.type = 'button'; go.className = 'fileBtn byNameOpen'; go.textContent = t.openCard;
+      go.onclick = ev => { ev.stopPropagation(); openApp(b.id); };
+      sub.appendChild(go);
+      if (jobByCat) {
+        renderPeriodCategories(sub, (b.entries || []).filter(e => e.kind === 'job'), jobView, {
+          prefix: 'jobname|' + b.id, redraw: renderSummaries, scope: 'business', emptyText: t.noSpending, periodSum: true,
+          nameOf: e => withoutCardName(shownNote(e), b), sign: () => '-', onSave: () => { saveBoxes(); renderHome(); renderSummaries(); }, budgetScope: 'business'
+        });
+      } else {
+        const per = {};
+        (b.entries || []).forEach(e => {
+          if (e.kind !== 'income' && e.kind !== 'job') return;
+          const d = entryDate(e); if (!d) return;
+          const k = periodKey(d, jobView);
+          const r = per[k] = per[k] || { income: 0, job: 0 };
+          r[e.kind] += e.amount;
+        });
+        const keys = Object.keys(per).sort().reverse();
+        if (!keys.length) sub.appendChild(cell(t.noPeriods, 'savedTitle'));
+        keys.forEach(k => {
+          const r = document.createElement('div');
+          r.className = 'periodRow byName';
+          r.append(cell(periodLabel(k, jobView), 'period'), cell(per[k].income.toFixed(2)), cell(per[k].job.toFixed(2)), cell((per[k].income - per[k].job).toFixed(2)));
+          sub.appendChild(r);
+        });
+      }
+      list.appendChild(sub);
+    });
+    const total = document.createElement('div');
+    total.className = 'periodRow byName totalRow';
+    total.append(cell(t.totalLabel, 'period'), cell(ti.toFixed(2)), cell(tj.toFixed(2)), cell((ti - tj).toFixed(2)));
+    list.appendChild(total);
+    return;
+  }
   // By category: the job spending of every card in each period, by category (the customers' list).
   if (jobByCat) {
     const list = document.getElementById('jobSummaryList');
@@ -4745,33 +4821,6 @@ function renderSummaries() {
   }
   // (the personal spending summary was removed)
 
-  // By name: each card on its own line with its totals.
-  if (jobView === 'name') {
-    const list = document.getElementById('jobSummaryList');
-    list.innerHTML = '';
-    if (!boxes.length) { list.appendChild(cell(t.noPeriods, 'savedTitle')); return; }
-    const head = document.createElement('div');
-    head.className = 'periodRow head byName';
-    head.append(cell(''), cell(t.colIn), cell(t.colJob), cell(t.colLeft));
-    list.appendChild(head);
-    let ti = 0, tj = 0;
-    boxes.forEach((b, i) => {
-      const tt = boxTotals(b);
-      ti += tt.income;
-      tj += tt.job;
-      const row = document.createElement('div');
-      row.className = 'periodRow byName clickRow';
-      row.title = b.finished ? T().finishedOn + b.finished : '';
-      row.append(cell(boxLabel(b, i) + (b.finished ? ' ✓' : ''), 'period'), cell(tt.income.toFixed(2)), cell(tt.job.toFixed(2)), cell((tt.income - tt.job).toFixed(2)));
-      row.onclick = () => openApp(b.id);
-      list.appendChild(row);
-    });
-    const total = document.createElement('div');
-    total.className = 'periodRow byName totalRow';
-    total.append(cell(t.totalLabel, 'period'), cell(ti.toFixed(2)), cell(tj.toFixed(2)), cell((ti - tj).toFixed(2)));
-    list.appendChild(total);
-    return;
-  }
 
   // Job: every box on its own line, then the total of all the boxes
   const jobPeriods = {};
@@ -5552,44 +5601,102 @@ function incomeWordIn(sentence) {
 function itemTag(e, scope) { return entryCat(e, scope); }
 
 // ---- Several items in one sentence: "30 שקל סיליקון, 5 שקל מברשת, 100 שקל צבע לבתיה" ----
-// ===== Teaching items by voice with "פריט" =====
-// "שולחן פריט", "פריט שולחן", "שולחן זה פריט", and lists: "ארון פריט, שולחן פריט" / "פריט ארון, פריט שולחן".
-// When the sentence starts with "פריט", each item is the words after it; otherwise the words before it.
-// Returns the item names (each saved as its own item by teachItems).
-function parseTaughtItems(text) {
+// ===== Teaching items and categories by voice: "פריט" and "קטגוריה" =====
+// "שולחן פריט", "פריט שולחן", "שולחן זה פריט"; "מזון קטגוריה", "קטגוריה מזון", "מזון זה קטגוריה";
+// lists and mixes: "מזון קטגוריה, לחם פריט", "פריט ארון, פריט שולחן". When the sentence starts with the key word,
+// each name is the words after it; otherwise the words before it. Returns [{ name, kind: 'item' | 'cat' }].
+function parseTaught(text) {
   const words = String(text || '').replace(/[,.،;:!?]/g, ' , ').split(/\s+/).filter(Boolean);
-  const isKey = w => /^[ו]?ה?פריט(ים)?$/.test(w);
-  if (!words.some(isKey)) return [];
-  const after = isKey(words.find(w => w !== ','));
-  const items = [];
-  let cur = [];
-  const flush = () => {
-    let w = cur.filter(x => x !== ',' && !/^(זה|זאת|הוא|היא|גם|עוד|את|של)$/.test(x));
+  const keyOf = w => /^[ו]?ה?פריט(ים)?$/.test(w) ? 'item' : (/^[ו]?ה?קטגורי(ה|ות)$/.test(w) ? 'cat' : (/^(item|items)$/i.test(w) ? 'item' : (/^(category|categories)$/i.test(w) ? 'cat' : '')));
+  if (!words.some(keyOf)) return [];
+  const after = !!keyOf(words.find(w => w !== ','));
+  const out = [];
+  let cur = [], curKind = '';
+  const flush = kind => {
+    let w = cur.filter(x => x !== ',' && !/^(זה|זאת|הוא|היא|גם|עוד|את|של|is|a|an|the)$/i.test(x));
     if (w.length && /^ו.{3,}$/.test(w[0]) && !isNumberWord(w[0])) w[0] = w[0].slice(1); // "ושולחן" -> "שולחן"
-    if (w.length) items.push(unmarkSizes(w.join(' ')));
+    if (w.length && kind) out.push({ name: unmarkSizes(w.join(' ')), kind: kind });
     cur = [];
   };
   words.forEach(w => {
-    if (isKey(w)) { if (!after) flush(); else { flush(); } return; }
-    if (w === ',') { if (after) flush(); return; }
+    const k = keyOf(w);
+    if (k) { if (after) { flush(curKind); curKind = k; } else flush(k); return; }
+    if (w === ',') { if (after) { flush(curKind); curKind = ''; } return; }
     cur.push(w);
   });
-  flush();
-  return items.filter((x, i) => x && items.indexOf(x) === i);
+  flush(after ? curKind : '');
+  return out.filter((x, i) => out.findIndex(y => y.name === x.name && y.kind === x.kind) === i);
 }
-function taughtByVoice(sentence, msg, scope) {
-  const items = teachItems(unmarkSizes(sentence), scope);
-  msg.textContent = items.length ? T().itemsTaught(items) : T().heardWord + ' "' + unmarkSizes(sentence) + '"';
-}
-// Saves the taught items (each one separately) and remembers them for next time. Returns their names.
+function parseTaughtItems(text) { return parseTaught(text).filter(x => x.kind === 'item').map(x => x.name); }
+// Saves what was taught (categories first, then items) and remembers it. Returns the items (names).
 function teachItems(text, scope) {
-  const items = parseTaughtItems(text);
-  if (!items.length) return [];
+  const taught = parseTaught(text);
+  const cats = taught.filter(x => x.kind === 'cat').map(x => x.name);
+  if (cats.length && scope) { const list = getCats(scope); cats.forEach(c => { if (!list.some(x => normKey(x) === normKey(c))) list.push(c); }); saveCats(list, scope); }
+  const items = taught.filter(x => x.kind === 'item').map(x => x.name);
   learnItems(items, scope);
   items.forEach(it => { const w = markSizes(it).split(/\s+/).filter(Boolean); w.forEach((x, j) => { if (j) learnSplit(w[j - 1], x, false); }); }); // its words stay together
+  teachItems.lastCats = cats;
   return items;
 }
-
+// After teaching: for each new item that has no category, ask which category (the mic opens). Answers in any form:
+// "לחם באוכל", "לחם בתוך אוכל", "לחם לאוכל", "לחם בקטגוריה אוכל", or just "אוכל". A new name makes a new category.
+function askItemCategories(items, scope, msg, done) {
+  const t = T();
+  const todo = items.filter(n => { const it = getItems(scope).find(x => normKey(x.name) === normKey(n)); return it && !it.cat; });
+  const next = () => {
+    const name = todo.shift();
+    if (!name) { if (done) done(); return; }
+    const put = cat => {
+      if (!cat) { next(); return; }
+      const cats = getCats(scope);
+      const real = cats.find(c => normKey(c) === normKey(cat)) || cat;
+      if (cats.indexOf(real) < 0) { cats.push(real); saveCats(cats, scope); }
+      const list = getItems(scope), it = list.find(x => normKey(x.name) === normKey(name));
+      if (it) { it.cat = real; saveItems(list, scope); }
+      if (msg) msg.textContent = t.itemInCat(name, real);
+      if (document.getElementById('personalPage').style.display === 'block') renderPersonalPage();
+      next();
+    };
+    const cats = getCats(scope);
+    // the longest category that the answer names wins ("אוכל טרי" before "אוכל")
+    const best = a => cats.slice().sort((x, y) => y.length - x.length).find(c => catInAnswer(a, name, [c])) || '';
+    const options = cats.map(c => ({ label: c, match: a => best(a) === c, pick: () => put(c) }));
+    // any other answer: the words left (after the item's name and "ב / ל / בתוך / בקטגוריה") are the category
+    options.push({ label: '', hidden: true, match: a => !!catInAnswer(a, name, null), pick: said => put(catInAnswer(said, name, null)) });
+    options.push({ label: t.noCat, cls: 'pickBusiness', match: a => /(בלי|ללא|אין|without|none)/i.test(String(a || '')), pick: () => next() });
+    showPick(t.whichCat(name), options, () => next(), 'catSayHint');
+  };
+  next();
+}
+// The category said in an answer about an item ("לחם באוכל" -> "אוכל"). cats: the ones to look for (null: any words).
+function catInAnswer(answer, itemName, cats) {
+  let words = String(answer || '').replace(/[,.،;:!?"]/g, ' ').split(/\s+/).filter(Boolean);
+  const itemKey = normKey(itemName);
+  words = words.filter(w => normKey(w) !== itemKey && !itemName.split(/\s+/).some(p => normKey(p) === normKey(w)));
+  words = words.filter(w => !/^(בתוך|בקטגוריה|קטגוריה|הקטגוריה|לקטגוריה|זה|שייך|שייכת|הוא|היא|in|into|the|category)$/i.test(w));
+  if (!words.length) return '';
+  const strip = w => w.replace(/^(ו?ב|ו?ל|ו?ה|ו?בה|ו?לה)(?=.{2,})/, '');
+  if (cats) {
+    for (const c of cats) {
+      const ck = normKey(c);
+      if (words.some(w => normKey(w) === ck || normKey(strip(w)) === ck) || normKey(words.join(' ')) === ck || normKey(words.map(strip).join(' ')) === ck) return c;
+    }
+    return '';
+  }
+  const known = getCats('personal').concat(getCats('business')).find(c => words.some(w => normKey(strip(w)) === normKey(c)));
+  if (known) return known;
+  words[0] = strip(words[0]);
+  return words.join(' ');
+}
+function taughtByVoice(sentence, msg, scope) {
+  const t = T();
+  const items = teachItems(unmarkSizes(sentence), scope), cats = teachItems.lastCats || [];
+  if (!items.length && !cats.length) { msg.textContent = t.heardWord + ' "' + unmarkSizes(sentence) + '"'; return; }
+  msg.textContent = (cats.length ? t.catsTaught(cats) + ' ' : '') + (items.length ? t.itemsTaught(items) : '');
+  if (document.getElementById('personalPage').style.display === 'block') renderPersonalPage();
+  if (items.length) setTimeout(() => askItemCategories(items, scope, msg), 300); // which category is each new item in?
+}
 // ===== Items in one sentence: how it is split, shown, fixed and learned =====
 // A new item starts at: a price (two or more prices = that many items, see splitItems), a word that starts with ו
 // ("וחובק"), and a word (or words) that is already a known item. What the user fixed is remembered as word pairs:
@@ -5725,6 +5832,7 @@ function askSplit(segs, scope, onChange) {
     { label: '', hidden: true, match: a => /פריט/.test(String(a || '')) && !/(פריט אחד)/.test(String(a || '')), pick: said => {
       const items = teachItems(said, scope);
       if (!items.length) return;
+      setTimeout(() => askItemCategories(items, scope, null), 300);
       const next = items.map(x => markSizes(x).split(/\s+/).filter(Boolean));
       next.forEach((s, k) => { s.forEach((w, j) => { if (j) learnSplit(s[j - 1], w, false); }); if (k) learnSplit(next[k - 1][next[k - 1].length - 1], s[0], true); });
       onChange(next);
@@ -5957,7 +6065,7 @@ function handleNamedCard(named, kind, msg) {
 // A card's name in the sentence chooses that card (this one, or another); it is taken out first.
 function handleText(sentence) {
   sentence = markSizes(markItemDigits((sentence || '').trim()));
-  if (findAmount(sentence) === null && /פריט/.test(sentence)) { taughtByVoice(sentence, heard, 'business'); return; }
+  if (findAmount(sentence) === null && /(פריט|קטגורי)/.test(sentence)) { taughtByVoice(sentence, heard, 'business'); return; }
   if (!sentence) return;
   const t = T();
   const here = { b: cur(), i: boxes.indexOf(cur()) };
@@ -6535,6 +6643,7 @@ function resetPageState() {
   jobView = 'week';
   personalView = 'week';
   jobByCat = false;
+  jobByName = false;
   personalByCat = false;
   personalOpen = null; // the personal page opens with only its three cards
   settingsSection(null);
@@ -6776,7 +6885,7 @@ function handlePersonalOnly(sentence, kind, msg, forced) {
   const t = T();
   sentence = markSizes(markItemDigits(sentence));
   const first = findAmount(sentence);
-  if (first === null && /פריט/.test(sentence)) { taughtByVoice(sentence, msg, 'personal'); return; }
+  if (first === null && /(פריט|קטגורי)/.test(sentence)) { taughtByVoice(sentence, msg, 'personal'); return; }
   if (first === null) { msg.textContent = t.heardWord + ' "' + unmarkSizes(sentence) + '"'; return; }
   if (!forced) {
     kind = sentenceAction(sentence) || kind;
@@ -6862,7 +6971,7 @@ function handleHomeTextNow(sentence, kind, msgEl) {
   kind = kind || 'job';
   const msg = msgEl || document.getElementById('homeMicMsg');
   sentence = markSizes(markItemDigits((sentence || '').trim()));
-  if (findAmount(sentence) === null && /פריט/.test(sentence)) { taughtByVoice(sentence, msg, personalShown() ? 'personal' : 'business'); return; }
+  if (findAmount(sentence) === null && /(פריט|קטגורי)/.test(sentence)) { taughtByVoice(sentence, msg, personalShown() ? 'personal' : 'business'); return; }
   if (personalOnly()) { handlePersonalOnly(sentence, kind, msg); return; }
   if (QUOTE_RE.test(sentence)) { setQuote(sentence, msg); return; } // הצעת עבודה: the card's job price
   // 1. A card's name (with or without ל / מ / ב / ש) chooses the card and is taken out; 2-3. the rest is read.

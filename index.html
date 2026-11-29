@@ -829,12 +829,19 @@ html[dir=rtl] #editAmount { text-align: end; }
 .voiceWave.on { height: 44px; opacity: 1; margin: 4px auto; }
 .voiceWave span { width: 4px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.1); transform-origin: center; }
 #startPage .voiceWave.on { margin: -10px auto -6px; }
-/* אישי בלבד, first page: one above the other - a big red הוצאות mic on top, a smaller green הכנסות mic under it */
+/* אישי בלבד, first page: the big הוצאות mic is the app icon itself (the same drawing), with its name under it */
+#startBlue .iconArt { display: none; }
+body.personalOnly #startBlue { background: none !important; border: none !important; box-shadow: none !important; width: auto !important; height: auto !important; padding: 0; flex-direction: column; gap: 10px; }
+body.personalOnly #startBlue .micIcon { display: none; }
+body.personalOnly #startBlue .iconArt { display: block; order: -1; width: min(236px, 62vw, 28vh); height: min(236px, 62vw, 28vh); filter: drop-shadow(0 14px 30px rgba(15, 118, 110, 0.35)); transition: transform 0.15s; }
+body.personalOnly #startBlue:active .iconArt { transform: scale(0.97); }
+body.personalOnly #startBlue .micLabel { color: var(--text); font-size: min(26px, 7vw); }
+body.personalOnly #startBlue.listening { animation: none; }
+body.personalOnly #startBlue.listening .iconArt { animation: iconListen 1.4s ease-in-out infinite; }
+@keyframes iconListen { 0%, 100% { filter: drop-shadow(0 0 0 rgba(45, 212, 191, 0.55)) drop-shadow(0 14px 30px rgba(15, 118, 110, 0.35)); } 50% { filter: drop-shadow(0 0 18px rgba(45, 212, 191, 0.85)) drop-shadow(0 14px 30px rgba(15, 118, 110, 0.35)); } }
+@media (prefers-reduced-motion: reduce) { body.personalOnly #startBlue.listening .iconArt { animation: none; filter: drop-shadow(0 0 14px rgba(45, 212, 191, 0.85)); } }
+/* (the old stacked look below now applies to the small green mic only) */
 body.personalOnly #startPage .startRow { flex-direction: column; align-items: center; gap: 16px; }
-body.personalOnly #startBlue { width: min(300px, 78vw); height: min(250px, 30vh, 64vw); border-radius: 36px; gap: 16px; }
-body.personalOnly #startBlue .micIcon { width: 92px; height: 92px; border-radius: 46px; font-size: 44px; }
-body.personalOnly #startBlue .micIcon .ico { width: 46px; height: 46px; }
-body.personalOnly #startBlue .micLabel { font-size: min(36px, 9vw); }
 body.personalOnly #startGreen { width: min(200px, 52vw); height: 76px; flex-direction: row; gap: 12px; border-radius: 24px; }
 body.personalOnly #startGreen .micIcon { width: 46px; height: 46px; border-radius: 23px; font-size: 22px; }
 body.personalOnly #startGreen .micIcon .ico { width: 24px; height: 24px; }
@@ -1113,7 +1120,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 
 <div id="startPage">
   <div class="startRow">
-    <button class="startMic blue" id="startBlue"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startExpenses"></span></button>
+    <button class="startMic blue" id="startBlue"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startExpenses"></span><svg class="iconArt" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="micArtGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0F766E"/></linearGradient></defs><rect width="100" height="100" rx="22.5" fill="url(#micArtGrad)"/><rect x="35" y="13" width="30" height="46" rx="15" fill="#F5B83D" stroke="#FFFFFF" stroke-width="3"/><g fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"><path d="M25 44 Q25 71 50 71 Q75 71 75 44"/><path d="M50 71 V81"/><path d="M39 84 H61"/></g><g transform="translate(40 26) scale(.2)" fill="none" stroke="#8A5509" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M22 78 V30 Q22 22 30 22 H50 Q58 22 58 30 V62"/><path d="M78 22 V70 Q78 78 70 78 H50 Q42 78 42 70 V38"/></g></svg></button>
     <button class="startMic green" id="startGreen"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startIncome"></span></button>
   </div>
   <div class="voiceWave" id="startWave" aria-hidden="true"></div>
@@ -1374,7 +1381,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 68;
+const APP_VERSION = 69;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -2380,7 +2387,7 @@ const TEXT = {
     newCardBtn: '+ כרטיס חדש',
     newCardAdded: 'נפתח כרטיס חדש: ',
     startHint: 'אדום וירוק: אמרו סכום, שם ומה קניתם, למשל "דוד 50 שקל צבע", או סכום ו"אישי". הוצאה של העסק: הוסיפו "לעסק", למשל "50 שקל צבע לעסק". סגול: אמרו שם לכרטיס חדש. לחיצה נוספת על המיקרופון עוצרת את ההקלטה.',
-    startHintPersonal: 'אדום: הוצאה אישית. ירוק: הכנסה אישית. אמרו סכום ומה זה, למשל "50 שקל אוכל". לחיצה נוספת על המיקרופון עוצרת את ההקלטה.',
+    startHintPersonal: 'המיקרופון הגדול: הוצאה אישית. ירוק: הכנסה אישית. אמרו סכום ומה זה, למשל "50 שקל אוכל". לחיצה נוספת על המיקרופון עוצרת את ההקלטה.',
     syncError: 'השמירה לא הצליחה. בדקו את החיבור לאינטרנט, מנסה שוב...',
     loadError: 'לא הצלחתי לטעון את הנתונים. בדקו את החיבור לאינטרנט.',
     stopping: 'עוצר...',
@@ -2490,7 +2497,9 @@ const TEXT = {
     yesBtn: 'כן',
     noBtn: 'לא',
     yesNoHint: 'אפשר גם לומר "כן" או "לא".',
-    newCustomerAsk: (name, what) => 'אין "' + name + '". לפתוח כרטיס חדש?\n(' + what + ')',
+    newCustomerAsk: (name, what) => '"' + name + '" - השם הזה לא קיים. זה לקוח חדש?\n(' + what + ')',
+    newCustomerYes: 'כן, לקוח חדש',
+    newCustomerSayHint: 'אפשר גם לומר "כן", "חדש" או "לקוח חדש", או "לא".',
     newCustomerAdded: 'נפתח לקוח חדש: ',
     quoteSaved: (amount, card) => 'הצעת עבודה נשמרה: ' + amount + ' ₪ (' + card + ')',
     quoteWhat: amount => 'הצעת עבודה ' + amount + ' ₪',
@@ -2684,7 +2693,7 @@ const TEXT = {
     newCardBtn: '+ New card',
     newCardAdded: 'New card opened: ',
     startHint: 'Red and green: say an amount, a name and what you bought, for example "David 50 shekel paint", or an amount and "personal". Business spending: add "business", for example "50 shekel paint business". Purple: say a name for a new card. Press the mic again to stop recording.',
-    startHintPersonal: 'Red: personal spending. Green: personal income. Say an amount and what it is, for example "50 shekel food". Press the mic again to stop recording.',
+    startHintPersonal: 'The big mic: personal spending. Green: personal income. Say an amount and what it is, for example "50 shekel food". Press the mic again to stop recording.',
     syncError: 'Saving did not work. Check your internet connection, trying again...',
     loadError: 'Could not load your data. Check your internet connection.',
     stopping: 'Stopping...',
@@ -2794,7 +2803,9 @@ const TEXT = {
     yesBtn: 'Yes',
     noBtn: 'No',
     yesNoHint: 'You can also say "yes" or "no".',
-    newCustomerAsk: (name, what) => 'There is no "' + name + '". Open a new card?\n(' + what + ')',
+    newCustomerAsk: (name, what) => '"' + name + '" - this name does not exist. Is it a new customer?\n(' + what + ')',
+    newCustomerYes: 'Yes, new customer',
+    newCustomerSayHint: 'You can also say "yes", "new" or "new customer", or "no".',
     newCustomerAdded: 'New customer opened: ',
     quoteSaved: (amount, card) => 'Job quote saved: ' + amount + ' ₪ (' + card + ')',
     quoteWhat: amount => 'job quote ' + amount + ' ₪',
@@ -5429,6 +5440,9 @@ function findCard(sentence, itemMatch) {
 // otherwise the words left after taking away the amount, "שקל", the action, "אישי" and the card's name.
 // The amount is never written in the text: it is the minus amount.
 function spendNote(sentence, item, card) {
+  return unmarkSizes(spendNoteRaw(sentence, item, card));
+}
+function spendNoteRaw(sentence, item, card) {
   if (item) return item;
   const cardParts = card ? boxLabel(card.b, card.i).split(/\s+/).filter(Boolean).map(normWord) : [];
   return sentenceWords(withoutActions(sentence)).map(w => w.replace(/["'״׳`]/g, ''))
@@ -5497,7 +5511,7 @@ function incomeWordIn(sentence) {
 function itemTag(e, scope) { return entryCat(e, scope); }
 
 // ---- Several items in one sentence: "30 שקל סיליקון, 5 שקל מברשת, 100 שקל צבע לבתיה" ----
-// Every amount followed by "שקל" starts a new item. Returns [{ text, amount }] (two or more), or null.
+// The words of a sentence, with numbers kept whole ("3,000", "12.5").
 function itemTokens(sentence) {
   let s = String(sentence || '').toLowerCase();
   s = s.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0));
@@ -5508,25 +5522,62 @@ function itemTokens(sentence) {
   s = s.replace(/[,!?;:()\-،؟]/g, ' ');
   return s.split(/\s+/).filter(Boolean);
 }
+// Several amounts with "שקל" (or ₪ / ש"ח): each is its own item, one per price. The price is the number next to
+// "שקל"; a number before a size (צול, מטר, ס"מ...) is part of the item's name (see markSizes), never the price.
+// Two ways of saying it: price first ("30 שקל סיליקון, 5 שקל מברשת") or item first ("צינור 4 צול 70 שקל חובק 9 שקל").
+// Returns [{ text, amount }] (two or more), or null.
 function splitItems(sentence) {
   const words = itemTokens(sentence);
   const isNum = w => /^\d+(\.\d+)?$/.test(w) || isNumberWord(w);
   const isShekel = w => SHEKEL_WORDS.test(w) || w === '₪';
-  const starts = [];
+  const prices = []; // { s, e }: the words of each price (its number words and "שקל")
   words.forEach((w, j) => {
     if (!isShekel(w)) return;
     let i = j;
     while (i > 0 && isNum(words[i - 1])) i--;
-    if (i === j && j + 1 < words.length && isNum(words[j + 1])) i = j; // "₪30": the sign comes first
-    else if (i === j) return;
-    if (!starts.length || i > starts[starts.length - 1]) starts.push(i);
+    if (i === j) { // "₪30": the sign comes first
+      if (j + 1 < words.length && isNum(words[j + 1])) { let e = j + 1; while (e + 1 < words.length && isNum(words[e + 1])) e++; prices.push({ s: j, e: e }); }
+      return;
+    }
+    if (!prices.length || i > prices[prices.length - 1].e) prices.push({ s: i, e: j });
   });
-  if (starts.length < 2) return null;
-  const out = starts.map((st, k) => {
-    const text = words.slice(k === 0 ? 0 : st, k + 1 < starts.length ? starts[k + 1] : words.length).join(' ');
-    return { text: text, amount: findAmount(text) };
+  if (prices.length < 2) return null;
+  // Price first when nothing but action words ("קניתי", "שילמתי") comes before the first price.
+  const lead = words.slice(0, prices[0].s);
+  const priceFirst = lead.every(w => isAction(w, SPEND_ACTIONS) || isReceivedWord(w) || FILLER_WORDS.indexOf(w) >= 0);
+  const out = prices.map((p, k) => {
+    const from = priceFirst ? (k ? p.s : 0) : (k ? prices[k - 1].e + 1 : 0);
+    const to = priceFirst ? (k + 1 < prices.length ? prices[k + 1].s : words.length) : (k + 1 < prices.length ? p.e + 1 : words.length);
+    const part = words.slice(from, to);
+    if (!priceFirst && k && /^ו[^\d\s]{2,}/.test(part[0] || '') && !isNumberWord(part[0])) part[0] = part[0].slice(1); // "ומברשת" -> "מברשת"
+    return { text: part.join(' '), amount: findAmount(words.slice(p.s, p.e + 1).join(' ')) };
   }).filter(x => x.amount !== null && x.amount > 0);
   return out.length >= 2 ? out : null;
+}
+// Sizes: "ארבע צול", "4 צול", "2.5 מטר", "10 ס"מ", "6 מ"מ"... The number of a size is marked (circled digits, joined to
+// its unit), so it is never read as an amount; it shows as a normal number again in the item's text (unmarkSizes).
+const SIZE_UNITS = /^(צול|אינץ|אינץ'|אינצ'|מטר|מטרים|מ'|ס"מ|ס״מ|סמ|סנטימטר|סנטימטרים|מ"מ|מ״מ|ממ|מילימטר|מילימטרים|ליטר|ליטרים|קילו|ק"ג|ק״ג|גרם|inch|inches|in|cm|mm|meter|meters|m|kg|liter|liters)$/i;
+const SIZE_JOIN = '⁠'; // word joiner: keeps the number and its unit one word
+function markSizes(sentence) {
+  const tokens = String(sentence || '').split(/(\s+)/);
+  const isNumTok = w => /^\d+([.,]\d+)?$/.test(w) || isNumberWord(w);
+  for (let j = 0; j < tokens.length; j++) {
+    const w = tokens[j];
+    if (!w.trim() || !SIZE_UNITS.test(w.replace(/[.,!?;:]+$/, ''))) continue;
+    let i = j - 2, run = [];
+    while (i >= 0 && isNumTok(tokens[i])) { run.unshift(tokens[i]); i -= 2; }
+    if (!run.length) continue;
+    const v = /^\d+([.,]\d+)?$/.test(run.join('')) ? run.join('').replace(',', '.') : String(findAmount(run.join(' ')));
+    if (!v || v === 'null') continue;
+    // (the unit's quote marks are kept apart too: words lose their quote marks later, and "מ"מ" must stay "מ"מ")
+    const marked = v.replace(/\d/g, digitMark).replace('.', '․') + SIZE_JOIN + w.replace(/["״]/g, 'ʺ').replace(/['׳]/g, 'ʹ');
+    tokens.splice(i + 2, j - i - 1, marked);
+    j = i + 2;
+  }
+  return tokens.join('');
+}
+function unmarkSizes(text) {
+  return String(text || '').replace(/[①-⑨⓪]/g, c => c === '⓪' ? '0' : String(c.charCodeAt(0) - 0x2460 + 1)).replace(/․/g, '.').replace(/ʺ/g, '"').replace(/ʹ/g, "'").replace(new RegExp(SIZE_JOIN, 'g'), ' ');
 }
 // The items and categories said in one piece of a sentence, in each section.
 function readPart(text, kind) {
@@ -5684,7 +5735,7 @@ function handleNamedCard(named, kind, msg) {
 // The microphone inside a card: a number goes to job spending, unless the sentence says "קיבלתי" (money in).
 // A card's name in the sentence chooses that card (this one, or another); it is taken out first.
 function handleText(sentence) {
-  sentence = (sentence || '').trim();
+  sentence = markSizes(markItemDigits((sentence || '').trim()));
   if (!sentence) return;
   const t = T();
   const here = { b: cur(), i: boxes.indexOf(cur()) };
@@ -6383,7 +6434,7 @@ function newCustomerName(plain, used, kind, hadItem) {
     if (left[k + 1] && left[k + 1].i === left[k].i + 1) name.push(left[k + 1].w); // "למשה כהן"
     return name.join(' ');
   }
-  if (kind !== 'income' && !hadItem) return ''; // spending with nothing known ("200 שקל דלק"): not a name
+  // (spending with an unknown word is asked about too: "70 שקל ספיר" -> is ספיר a new customer? "No" asks where it goes)
   return left.length <= 2 ? left.map(x => x.w).join(' ') : '';
 }
 // A name that sounds like one or more cards already there (part of a name, or the same sound): then ask
@@ -6399,10 +6450,11 @@ function nameLikeCards(name) {
 }
 // "There is no <name>. Open a new card?" כן / לא, with the mic listening.
 // Yes: the card is made, onMade({ b, i }) puts the amounts in it, and the new card opens. No: nothing is added.
-function askNewCustomer(name, whatText, msg, onMade) {
+// onNo: what happens on "לא" (for example: ask where the amount goes instead).
+function askNewCustomer(name, whatText, msg, onMade, onNo) {
   const t = T();
   showPick(t.newCustomerAsk(name, whatText), [
-    { label: t.yesBtn, cls: 'pickPersonal', match: saysYes, pick: () => {
+    { label: t.newCustomerYes, cls: 'pickPersonal', match: a => saysYes(a) || /(חדש|new)/i.test(String(a || '')), pick: () => {
       const b = { id: newBoxId(), name: name, entries: [], pct: 10, created: new Date().toLocaleDateString() };
       boxes.push(b);
       rememberName(name);
@@ -6413,8 +6465,8 @@ function askNewCustomer(name, whatText, msg, onMade) {
       msg.textContent = t.newCustomerAdded + name + ' · ' + whatText;
       openCardPage(b.id); // show the new card
     } },
-    { label: t.noBtn, cls: 'pickBusiness', match: saysNo, pick: () => { msg.textContent = t.cancelledMsg; } }
-  ], () => { msg.textContent = t.cancelledMsg; }, 'yesNoHint', true);
+    { label: t.noBtn, cls: 'pickBusiness', match: a => saysNo(a) && !/(חדש|new)/i.test(String(a || '')), pick: () => { if (onNo) onNo(); else msg.textContent = t.cancelledMsg; } }
+  ], () => { msg.textContent = t.cancelledMsg; }, 'newCustomerSayHint', true);
 }
 // Does a spoken answer name this card?
 function answerIsCard(text, b) { const m = findCard(text, null); return !!(m && m.b === b); }
@@ -6482,7 +6534,7 @@ function incomeDesc(text) {
 // forced: the mic decides income or spending (the אישי page mics); otherwise the words can change it.
 function handlePersonalOnly(sentence, kind, msg, forced) {
   const t = T();
-  sentence = markItemDigits(sentence);
+  sentence = markSizes(markItemDigits(sentence));
   const first = findAmount(sentence);
   if (first === null) { msg.textContent = t.heardWord + ' "' + sentence + '"'; return; }
   if (!forced) {
@@ -6550,7 +6602,7 @@ function handleHomeText(sentence, kind, msgEl) {
 function handleHomeTextNow(sentence, kind, msgEl) {
   kind = kind || 'job';
   const msg = msgEl || document.getElementById('homeMicMsg');
-  sentence = markItemDigits((sentence || '').trim());
+  sentence = markSizes(markItemDigits((sentence || '').trim()));
   if (personalOnly()) { handlePersonalOnly(sentence, kind, msg); return; }
   if (QUOTE_RE.test(sentence)) { setQuote(sentence, msg); return; } // הצעת עבודה: the card's job price
   // 1. A card's name (with or without ל / מ / ב / ש) chooses the card and is taken out; 2-3. the rest is read.
@@ -6611,7 +6663,7 @@ function handleHomeTextNow(sentence, kind, msgEl) {
       const entry = { kind: kind, amount: amount, note: cardNote(kind, sentence, item, c), date: new Date().toLocaleDateString(), day: dayKey(new Date()) };
       if (item && spend) entry.item = item;
       c.b.entries.unshift(entry);
-    });
+    }, () => chooseTarget(sentence, amount, kind, msg, item)); // not a new customer: where does it go?
     return;
   }
   if (!match) {

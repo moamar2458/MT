@@ -712,6 +712,20 @@ html[dir=ltr] #cardCards .card.inCard.lTop::after, html[dir=rtl] #cardCards .car
 #cardList .perLine { grid-template-columns: 74px minmax(0, 1fr) minmax(64px, auto) 32px 32px; gap: 6px; }
 #cardList .perLine button.edit, #cardList .perLine button.del { width: 32px; height: 32px; }
 #cardList .perLine .perNote { overflow-wrap: break-word; }
+/* "לומד את קולך": a long bar at the bottom of the first page (אישי בלבד) that fills as the app learns his voice */
+.voiceLearnBar { display: none; position: relative; overflow: hidden; width: min(92vw, 520px); min-height: 56px; padding: 8px 16px; border-radius: 18px; border: 1px solid var(--blueLine); background: var(--surface); color: var(--text); font-family: var(--num); font-size: 17px; font-weight: 700; cursor: pointer; align-items: center; justify-content: center; text-align: center; }
+body.personalOnly .voiceLearnBar { display: flex; margin-top: auto; }
+body.personalOnly .voiceLearnBar + .versionTag { margin-top: 0; }
+body.personalOnly.voiceBarHidden .voiceLearnBar { display: none; }
+body.personalOnly.voiceBarHidden .voiceLearnBar + .versionTag { margin-top: auto; }
+.voiceLearnBar .vlFill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: rgba(45, 212, 191, 0.38); transition: width .5s ease; }
+html[dir=rtl] .voiceLearnBar .vlFill { left: auto; right: 0; }
+.voiceLearnBar.full .vlFill { background: rgba(45, 212, 191, 0.5); }
+.voiceLearnBar .vlText { position: relative; direction: rtl; }
+html[dir=ltr] .voiceLearnBar .vlText { direction: ltr; }
+.voiceLearnBar.recording { border-color: var(--red); box-shadow: 0 0 0 3px var(--redLine); }
+.voiceLearnBar.recording .vlText::before { content: '\25CF  '; color: var(--red); }
+body:not(.personalOnly) .settingsDialog .poOnly { display: none !important; }
 /* More room for the description inside the open box */
 #personalPage .perLine { grid-template-columns: 74px minmax(0, 1fr) minmax(64px, auto) 32px 32px; gap: 6px; }
 #personalPage .perLine button.edit, #personalPage .perLine button.del { width: 32px; height: 32px; }
@@ -1136,6 +1150,11 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
       <input type="checkbox" id="personalOnlySwitch" role="switch" onchange="setPersonalOnly(this.checked)">
       <span class="switchTrack" aria-hidden="true"></span>
     </label>
+    <label class="switchRow poOnly">
+      <span class="switchText"><span class="switchLabel" data-t="voiceBarHide"></span><span class="switchNote" data-t="voiceBarHideNote"></span></span>
+      <input type="checkbox" id="voiceBarSwitch" role="switch" onchange="setVoiceBarHidden(this.checked)">
+      <span class="switchTrack" aria-hidden="true"></span>
+    </label>
     <!-- Sections that open in place (so the main page fits on one screen) -->
     <div class="setSections" id="setSections">
       <button class="setSectionBtn" type="button" onclick="settingsSection('share')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4"/><path d="M15.4 6.5l-6.8 4"/></svg><span data-t="shareTitle"></span></button>
@@ -1200,6 +1219,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
   <div class="voiceWave" id="startWave" aria-hidden="true"></div>
   <button class="startMic purple" id="startPurple"><span class="micIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span><span class="micLabel" data-t="startNewCard"></span></button>
   <span class="homeMicMsg" id="startMsg"></span><button class="enterBtn" id="enterBtn" data-t="enterBtn"></button><button class="personalBtn" id="personalBtn" data-t="personalBtn"></button>
+  <button class="voiceLearnBar" id="voiceLearnBar" type="button" onclick="voiceLearnPress()"><span class="vlFill" id="vlFill"></span><span class="vlText" id="vlText"></span></button>
   <div class="versionTag" id="versionStart"></div></div>
 <!-- Personal page: what was said with "אישי" on the red and green mics -->
 <div id="personalPage" style="display:none">
@@ -1465,7 +1485,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 82;
+const APP_VERSION = 83;
 // Inside a card, like אישי: which part is open (null = only the three cards, 'in' = money in, 'out' = job
 // spending), and how its list is grouped (day / week / month, and "לפי קטגוריה" on or off).
 let cardOpen = null;
@@ -2305,19 +2325,31 @@ function startVoice(btn, msgEl, onText, onNothing) {
     rec.lang = 'he-IL'; // always Hebrew (the user speaks Hebrew), even when the app is in English
     rec.interimResults = true; // keep what was heard so far, in case the mic is stopped by hand
     let finished = false, heardSoFar = '';
+    const gate = voiceGateStart(); // his voice is learned: also check that it is his voice
     const finish = () => {
       if (finished) return;
       finished = true;
       btn.classList.remove('listening');
       if (activeRec === me) activeRec = null;
-      if (heardSoFar.trim()) onText(heardSoFar.trim());
-      else { msgEl.textContent = t.cantHear; if (onNothing) onNothing(); }
+      const said = heardSoFar.trim();
+      if (!gate) {
+        if (said) onText(said);
+        else { msgEl.textContent = t.cantHear; if (onNothing) onNothing(); }
+        return;
+      }
+      if (said) msgEl.textContent = t.voiceChecking;
+      voiceGateEnd(gate, said).then(res => {
+        if (res === 'no') { msgEl.textContent = t.voiceNotYouMic; if (onNothing) onNothing(); return; }
+        if (said) { onText(said); return; }
+        msgEl.textContent = res === 'off' ? t.voiceFilterOff : t.cantHear;
+        if (onNothing) onNothing();
+      });
     };
     const me = {
       btn: btn,
       // rec.stop() makes the browser hand over the last words at once; finish() runs on that result or on the end.
       stop: () => { msgEl.textContent = t.stopping; try { rec.stop(); } catch (e) { finish(); } },
-      cancel: () => { finished = true; btn.classList.remove('listening'); if (activeRec === me) activeRec = null; try { rec.abort(); } catch (e) { /* ignore */ } }
+      cancel: () => { finished = true; voiceGateCancel(gate); btn.classList.remove('listening'); if (activeRec === me) activeRec = null; try { rec.abort(); } catch (e) { /* ignore */ } }
     };
     // Nothing said for 5 seconds: stop listening (the wave goes away). Any sound of speech restarts the 5 seconds.
     let silence = null;
@@ -2327,6 +2359,7 @@ function startVoice(btn, msgEl, onText, onNothing) {
         if (finished) return;
         if (heardSoFar.trim()) { me.stop(); return; }
         finished = true;
+        voiceGateCancel(gate);
         btn.classList.remove('listening');
         if (activeRec === me) activeRec = null;
         try { rec.abort(); } catch (e) { /* ignore */ }
@@ -2334,14 +2367,16 @@ function startVoice(btn, msgEl, onText, onNothing) {
         if (onNothing) onNothing();
       }, 5000);
     };
-    rec.onstart = () => { btn.classList.add('listening'); msgEl.textContent = t.listening; quiet(); };
+    rec.onstart = () => { btn.classList.add('listening'); msgEl.textContent = t.listening; quiet(); voiceGateListen(gate); };
     rec.onsoundstart = () => waveKick(0.35);
     rec.onspeechstart = () => { waveKick(0.8); quiet(); };
     rec.onend = () => { clearTimeout(silence); finish(); };
     rec.onerror = e => {
+      voiceGateError(gate, e.error);
       const blocked = ['not-allowed', 'service-not-allowed', 'audio-capture', 'network'].indexOf(e.error) >= 0;
       if (blocked && dictation) {
         finished = true;
+        voiceGateCancel(gate);
         btn.classList.remove('listening');
         if (activeRec === me) activeRec = null;
         browserSpeechFailed = true;
@@ -2349,6 +2384,7 @@ function startVoice(btn, msgEl, onText, onNothing) {
         msgEl.textContent = t.pressAgain;
       } else if (blocked && e.error === 'not-allowed') {
         finished = true;
+        voiceGateCancel(gate);
         btn.classList.remove('listening');
         if (activeRec === me) activeRec = null;
         msgEl.textContent = t.micBlocked;
@@ -2368,6 +2404,7 @@ function startVoice(btn, msgEl, onText, onNothing) {
     activeRec = me;
     try { rec.start(); return; } catch (err) {
       activeRec = null;
+      voiceGateCancel(gate);
       // Still busy with the recording that just ended: not a real failure, try again in a moment.
       if (err && err.name === 'InvalidStateError') { if (onNothing) setTimeout(onNothing, 0); return; }
       browserSpeechFailed = true;
@@ -2728,6 +2765,26 @@ const TEXT = {
     noPersonalIn: 'עדיין אין הכנסות אישיות.',
     noCardIn: 'עדיין אין כסף שנכנס בכרטיס הזה.',
     noCardOut: 'עדיין אין הוצאות עבודה בכרטיס הזה.',
+    voiceLearn: p => 'לומד את קולך ' + p + '%',
+    voiceRecording: 'מקליט… דבר עכשיו',
+    voiceWorking: 'לומד…',
+    voiceDownloading: p => 'מוריד את הבינה (רק פעם אחת)… ' + p + '%',
+    voiceTip: 'דבר כרגיל כמה שניות, למשל: "חמישים שקל סופר". לחיצה נוספת על הפס עוצרת.',
+    voiceTooShort: 'לא שמעתי מספיק דיבור. לחץ שוב ודבר עוד קצת.',
+    voiceNotYou: 'זה לא נשמע כמו הקול שלך, אז לא למדתי מזה.',
+    voiceLearned: p => 'למדתי עוד מהקול שלך: ' + p + '%. לחץ שוב על הפס כדי להמשיך.',
+    voiceDone: 'הקול שלך נלמד (100%). מעכשיו המיקרופון רושם רק את הקול שלך.',
+    voiceNoNet: 'בפעם הראשונה צריך אינטרנט כדי להוריד את הבינה. נסה שוב כשיש חיבור.',
+    voiceAiErr: 'הבינה לא הצליחה לעבוד הפעם. נסה שוב.',
+    voiceMicErr: 'אין גישה למיקרופון. צריך לאשר לאתר להשתמש במיקרופון.',
+    voiceNotYouMic: 'זה לא נשמע כמו הקול שלך, אז לא רשמתי.',
+    voiceChecking: 'בודק שזה הקול שלך…',
+    voiceFilterOff: 'הטלפון הזה לא נותן לסנן קולות בזמן שהוא מקשיב, אז הסינון כובה כאן והמיקרופון עובד כרגיל. לחץ שוב ודבר.',
+    voiceBarHide: 'הסתר את הפס "לומד את קולך"',
+    voiceBarHideNote: 'רק אחרי 100%. הלמידה ממשיכה גם כשהפס מוסתר',
+    newItemAsk: name => 'פריט חדש: "' + name + '"?',
+    whichCatAloud: name => 'לאיזו קטגוריה שייך "' + name + '"?',
+    newCatAsk: cat => 'קטגוריה חדשה: "' + cat + '"?',
     lightThemeNote: 'כבוי = עיצוב כהה',
     kinds: { income: 'הכנסה', job: 'הוצאות עבודה', personal: 'הוצאה אישית', business: 'הוצאות העסק' },
     micLang: 'he-IL',
@@ -3053,6 +3110,26 @@ const TEXT = {
     noPersonalIn: 'No personal income yet.',
     noCardIn: 'No money in on this card yet.',
     noCardOut: 'No job spending on this card yet.',
+    voiceLearn: p => 'Learning your voice ' + p + '%',
+    voiceRecording: 'Recording… talk now',
+    voiceWorking: 'Learning…',
+    voiceDownloading: p => 'Downloading the AI (only once)… ' + p + '%',
+    voiceTip: 'Talk normally for a few seconds, for example: "fifty shekels supermarket". Press the bar again to stop.',
+    voiceTooShort: 'I did not hear enough talking. Press again and talk a little longer.',
+    voiceNotYou: 'That does not sound like your voice, so I did not learn from it.',
+    voiceLearned: p => 'Learned more of your voice: ' + p + '%. Press the bar again to go on.',
+    voiceDone: 'Your voice is learned (100%). From now on the mic writes only your voice.',
+    voiceNoNet: 'The first time needs internet to download the AI. Try again when you are online.',
+    voiceAiErr: 'The AI could not work this time. Try again.',
+    voiceMicErr: 'No access to the microphone. Allow this site to use the microphone.',
+    voiceNotYouMic: 'That does not sound like your voice, so I did not write it.',
+    voiceChecking: 'Checking that it is your voice…',
+    voiceFilterOff: 'This phone does not let the app check voices while it listens, so the filter is off here and the mic works as before. Press again and talk.',
+    voiceBarHide: 'Hide the "Learning your voice" bar',
+    voiceBarHideNote: 'Only after 100%. Learning goes on when it is hidden',
+    newItemAsk: name => 'New item: "' + name + '"?',
+    whichCatAloud: name => 'Which category is "' + name + '" in?',
+    newCatAsk: cat => 'New category: "' + cat + '"?',
     lightThemeNote: 'Off = dark style',
     kinds: { income: 'Money in', job: 'Job spending', personal: 'Personal spending', business: 'Business spending' },
     micLang: 'en-GB',
@@ -3134,6 +3211,7 @@ function applyLang() {
   if (isHintText(startMsgEl.textContent)) startMsgEl.textContent = hint('startHint');
   heard.textContent = '';
   ['versionStart', 'versionCards'].forEach(id => { document.getElementById(id).textContent = t.versionLabel + ' ' + APP_VERSION; });
+  if (typeof drawVoiceBar === 'function') drawVoiceBar();
   renderHome();
   renderPersonal();
   renderSummaries();
@@ -5775,8 +5853,70 @@ function askPendingItems(msg, tries) {
   const before = (list.find(x => x.before) || {}).before || null; // the sentence that brought these items
   // "ביטול": nothing of that sentence stays, and the other questions are not asked
   const cancel = () => { undoVoice(before); pendingNewItems.length = 0; if (msg) msg.textContent = T().voiceCancelled; };
-  const run = () => { const sc = scopes.shift(); if (sc) askItemCategories(byScope[sc], sc, msg, run, cancel); };
+  const run = () => {
+    const sc = scopes.shift();
+    if (!sc) return;
+    if (onCardPage()) askNewItemsAloud(byScope[sc], sc, msg, run, cancel); // the customer page: Noa asks
+    else askItemCategories(byScope[sc], sc, msg, run, cancel);
+  };
   run();
+}
+// Is the customer page (a card) open?
+function onCardPage() { return !!currentId && document.getElementById('app').style.display === 'flex'; }
+// On the customer page each new item is asked about out loud, one question at a time (buttons + the mic):
+// "פריט חדש?" yes: "לאיזו קטגוריה?"; a category that is not in the list: "קטגוריה חדשה?" yes: it is made and the
+// item is saved in it. "לא" to "פריט חדש?": it is not kept as an item (the line stays as it was said).
+// The amount itself was already written, as usual.
+function askNewItemsAloud(items, scope, msg, done, onCancel) {
+  const t = T();
+  const todo = items.filter(n => { const it = getItems(scope).find(x => normKey(x.name) === normKey(n)); return it && !it.cat; });
+  const cancel = () => { if (onCancel) onCancel(); };
+  const sayCancel = { label: '', hidden: true, match: a => saysCancel(a), pick: cancel };
+  const put = (name, cat) => {
+    const cats = getCats(scope);
+    const real = cats.find(c => normKey(c) === normKey(cat)) || cat;
+    if (cats.indexOf(real) < 0) { cats.push(real); saveCats(cats, scope); }
+    const list = getItems(scope), it = list.find(x => normKey(x.name) === normKey(name));
+    if (it) { it.cat = real; saveItems(list, scope); }
+    fileEntriesUnder(name); // the entry just said now counts in that category
+    if (msg) msg.textContent = t.itemInCat(name, real);
+    next();
+  };
+  const askNewCat = (name, cat) => {
+    showPick(t.newCatAsk(cat), [
+      sayCancel,
+      { label: t.yesBtn, cls: 'pickPersonal', match: a => saysYes(a) && !saysNo(a), pick: () => put(name, cat) },
+      { label: t.noBtn, cls: 'pickBusiness', match: a => saysNo(a) && !saysCancel(a), pick: () => askCat(name) }
+    ], cancel, 'yesNoHint', true, 'newCat');
+  };
+  const askCat = name => {
+    const cats = getCats(scope);
+    const best = a => cats.slice().sort((x, y) => y.length - x.length).find(c => catInAnswer(a, name, [c])) || '';
+    const skip = a => /(דלג|תדלג|לדלג|בלי קטגוריה|ללא קטגוריה|^בלי$|^ללא$|skip|no category|none)/i.test(String(a || '').trim());
+    const no = a => skip(a) || saysCancel(a);
+    const options = [sayCancel, { label: t.skipBtn, cls: 'pickBusiness skipBtn', match: a => skip(a) && !saysCancel(a), pick: () => next() }];
+    cats.forEach(c => options.push({ label: c, match: a => !no(a) && best(a) === c, pick: () => put(name, c) }));
+    // a category that is not in the list: "קטגוריה חדשה?"
+    options.push({ label: '', hidden: true, match: a => !no(a) && !best(a) && !!catInAnswer(a, name, null), pick: said => {
+      const cat = catInAnswer(said, name, null);
+      if (getCats(scope).some(c => normKey(c) === normKey(cat))) put(name, cat);
+      else askNewCat(name, cat);
+    } });
+    showPick(t.whichCatAloud(name), options, cancel, 'catSayHint', false, 'whichCat');
+  };
+  const next = () => {
+    const name = todo.shift();
+    if (!name) { if (done) done(); return; }
+    showPick(t.newItemAsk(name), [
+      sayCancel,
+      { label: t.yesBtn, cls: 'pickPersonal', match: a => saysYes(a) && !saysNo(a), pick: () => askCat(name) },
+      { label: t.noBtn, cls: 'pickBusiness', match: a => saysNo(a) && !saysCancel(a), pick: () => {
+        saveItems(getItems(scope).filter(x => normKey(x.name) !== normKey(name)), scope); // not an item after all
+        next();
+      } }
+    ], cancel, 'yesNoHint', true, 'newItem');
+  };
+  next();
 }
 
 // ===== Teaching items and categories by voice: "פריט" and "קטגוריה" =====
@@ -6974,6 +7114,8 @@ function toggleJobSection(open) { setCardOpen('out', open); }
 // so the page starts fresh the next time.
 function resetPageState() {
   if (activeRec) activeRec.cancel();
+  if (voiceLearnRec) voiceLearnRec.cancel();
+  noaStop();
   if (dictation && dictation.active()) dictation.stop().catch(() => {});
   document.querySelectorAll('.listening').forEach(el => el.classList.remove('listening'));
   // Windows on top
@@ -7032,6 +7174,7 @@ function openApp(id) {
   heard.textContent = ''; // no hint text; only what was added shows here
   showName();
   render();
+  noaPrepareSoon(); // Noa's questions: downloaded and made once, then kept on the phone
 }
 function closeApp() {
   currentId = null;
@@ -7069,7 +7212,8 @@ function soundKey(text) {
 let pickOpenId = 0;
 // hintKey: the line that says what can be answered (by default: "אישי", "לקוחות" or a customer's name).
 // yesNo: the options are כן / לא, so there is no extra "ביטול" button.
-function showPick(message, options, onCancel, hintKey, yesNo) {
+// say: which of Noa's questions to say out loud first (only on the customer page); the mic opens when she is done.
+function showPick(message, options, onCancel, hintKey, yesNo, say) {
   const t = T();
   options = options.filter(o => !(o.personal && !personalShown())); // אישי turned off: not an answer
   const ov = document.getElementById('pickOverlay');
@@ -7080,6 +7224,7 @@ function showPick(message, options, onCancel, hintKey, yesNo) {
   let done = false;
   const close = () => {
     done = true;
+    noaStop();
     ov.classList.remove('show');
     if (activeRec && activeRec.btn === micBtn) activeRec.cancel();
     if (dictation && dictation.active()) dictation.stop().catch(() => {});
@@ -7106,7 +7251,9 @@ function showPick(message, options, onCancel, hintKey, yesNo) {
   micBtn.onclick = answers.tap;
   ov.classList.add('show');
   // Open the microphone by itself (a moment later, so the microphone that was just used has fully stopped).
-  if (canListen) setTimeout(answers.start, 400);
+  // On the customer page Noa asks out loud first, and the mic opens when she has finished.
+  if (canListen && say && onCardPage()) noaSay(say).then(() => { if (!done && id === pickOpenId) setTimeout(answers.start, 250); });
+  else if (canListen) setTimeout(answers.start, 400);
 }
 // The name of a card that is not in the list, from the words left after the amount, items, categories and little
 // words are taken away. Counts as a name:
@@ -7420,6 +7567,492 @@ function handleHomeTextNow(sentence, kind, msgEl) {
 
 // Nothing shows until the data has loaded.
 ['homeRow', 'middleArea', 'fileBar', 'versionCards'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+// ===== On-device AI: voice learning (whose voice is this?) and Noa's voice =====
+// Both run in the browser with onnxruntime-web. The AI files are downloaded once from the internet and kept on the
+// phone (Cache Storage), so later they work at once and without internet.
+const AI_ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+const VOICE_MODEL_URL = 'https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/wespeaker_en_voxceleb_resnet34_LM.onnx';
+const NOA_MODEL_URL = 'https://huggingface.co/thewh1teagle/piper-he-noa/resolve/main/he_IL-noa-medium.onnx';
+const AI_CACHE = 'mt-ai-v1';
+let ortLoading = null;
+function loadOrt() {
+  if (window.ort && window.ort.InferenceSession) return Promise.resolve(window.ort);
+  if (!ortLoading) ortLoading = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = AI_ORT + 'ort.wasm.min.js';
+    s.onload = () => {
+      try { ort.env.wasm.wasmPaths = AI_ORT; ort.env.wasm.numThreads = 1; ort.env.logLevel = 'error'; } catch (e) { /* ignore */ }
+      resolve(window.ort);
+    };
+    s.onerror = () => { ortLoading = null; s.remove(); reject(new Error('ort')); };
+    document.head.appendChild(s);
+  });
+  return ortLoading;
+}
+// A model file: from the phone if it was downloaded before, otherwise from the internet (and then kept).
+// onProgress(0..1) while downloading.
+const aiFiles = {};
+function aiFile(url, onProgress) {
+  if (!aiFiles[url]) aiFiles[url] = (async () => {
+    let cache = null;
+    try {
+      cache = await caches.open(AI_CACHE);
+      const hit = await cache.match(url);
+      if (hit) return new Uint8Array(await hit.arrayBuffer());
+    } catch (e) { cache = null; }
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* ignore */ }
+    const res = await fetch(url);
+    if (!res.ok || !res.body) throw new Error('download ' + res.status);
+    const total = parseInt(res.headers.get('content-length') || '0', 10);
+    const reader = res.body.getReader();
+    const parts = [];
+    let got = 0;
+    for (;;) {
+      const r = await reader.read();
+      if (r.done) break;
+      parts.push(r.value);
+      got += r.value.length;
+      if (onProgress && total) onProgress(Math.min(1, got / total));
+    }
+    const buf = new Uint8Array(got);
+    let at = 0;
+    parts.forEach(p => { buf.set(p, at); at += p.length; });
+    if (cache) { try { await cache.put(url, new Response(buf, { headers: { 'Content-Type': 'application/octet-stream' } })); } catch (e) { /* no room: works this time only */ } }
+    return buf;
+  })().catch(e => { delete aiFiles[url]; throw e; });
+  return aiFiles[url];
+}
+async function aiFileKept(url) {
+  try { const c = await caches.open(AI_CACHE); return !!(await c.match(url)); } catch (e) { return false; }
+}
+const aiSessions = {};
+function aiSession(url, onProgress) {
+  if (!aiSessions[url]) aiSessions[url] = (async () => {
+    const ortLib = await loadOrt();
+    const bytes = await aiFile(url, onProgress);
+    return ortLib.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+  })().catch(e => { delete aiSessions[url]; throw e; });
+  return aiSessions[url];
+}
+
+// ---- Sound: one AudioContext for recording and for Noa. It is started (resumed) on a tap, as phones require. ----
+let aiAudio = null;
+function aiAudioCtx() {
+  try {
+    if (!aiAudio) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; aiAudio = new AC(); }
+    if (aiAudio.state === 'suspended') aiAudio.resume().catch(() => {});
+  } catch (e) { return null; }
+  return aiAudio;
+}
+// Records from the mic until stop() is called. stop() -> the sound at 16000 a second (Float32Array).
+// onLevel(0..1) with the loudness as it goes (optional).
+async function recordVoice(onLevel) {
+  const ctx = aiAudioCtx();
+  if (!ctx || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no-mic');
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) { /* ignore */ } }
+  const src = ctx.createMediaStreamSource(stream);
+  const proc = ctx.createScriptProcessor(4096, 1, 1);
+  const chunks = [];
+  let stopped = false;
+  proc.onaudioprocess = e => {
+    if (stopped) return;
+    const d = e.inputBuffer.getChannelData(0);
+    chunks.push(new Float32Array(d));
+    if (onLevel) { let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i]; onLevel(Math.min(1, Math.sqrt(s / (d.length / 4)) * 6)); }
+  };
+  src.connect(proc);
+  proc.connect(ctx.destination); // (silent: nothing is written to the output)
+  const rate = ctx.sampleRate;
+  const track = stream.getAudioTracks()[0];
+  return {
+    muted: () => !track || track.muted || track.readyState === 'ended',
+    stop: () => {
+      if (!stopped) {
+        stopped = true;
+        try { src.disconnect(); proc.disconnect(); } catch (e) { /* ignore */ }
+        stream.getTracks().forEach(tr => tr.stop());
+      }
+      let n = 0;
+      chunks.forEach(c => { n += c.length; });
+      const all = new Float32Array(n);
+      let at = 0;
+      chunks.forEach(c => { all.set(c, at); at += c.length; });
+      return to16k(all, rate);
+    }
+  };
+}
+// The sound at 16000 a second: a small low-pass filter, then every n-th point.
+function to16k(x, rate) {
+  if (Math.abs(rate - 16000) < 1) return x;
+  const ratio = rate / 16000, taps = 31, half = 15, fc = 7600 / rate;
+  const h = new Float32Array(taps);
+  let sum = 0;
+  for (let i = 0; i < taps; i++) {
+    const k = i - half;
+    const sinc = k === 0 ? 2 * fc : Math.sin(2 * Math.PI * fc * k) / (Math.PI * k);
+    h[i] = sinc * (0.54 - 0.46 * Math.cos(2 * Math.PI * i / (taps - 1)));
+    sum += h[i];
+  }
+  for (let i = 0; i < taps; i++) h[i] /= sum;
+  const n = Math.floor(x.length / ratio);
+  const out = new Float32Array(n);
+  for (let j = 0; j < n; j++) {
+    const pos = j * ratio, base = Math.floor(pos), frac = pos - base;
+    let a = 0, b = 0;
+    for (let i = 0; i < taps; i++) {
+      const p = base + i - half;
+      if (p >= 0 && p < x.length) a += h[i] * x[p];
+      if (p + 1 >= 0 && p + 1 < x.length) b += h[i] * x[p + 1];
+    }
+    out[j] = a + (b - a) * frac;
+  }
+  return out;
+}
+
+// ---- Sound -> 80 "mel" numbers every 10 ms (the same way the voice model was trained: Kaldi fbank, hamming) ----
+const FB = (() => {
+  const N = 400, NFFT = 512, BINS = 80, SR = 16000;
+  const win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (N - 1));
+  const mel = f => 1127 * Math.log(1 + f / 700);
+  const lo = mel(20), hi = mel(SR / 2), d = (hi - lo) / (BINS + 1);
+  const banks = [];
+  for (let b = 0; b < BINS; b++) {
+    const l = lo + b * d, c = l + d, r = c + d, w = [];
+    let first = -1;
+    for (let i = 0; i < NFFT / 2; i++) {
+      const m = mel(SR * i / NFFT);
+      if (m > l && m < r) { if (first < 0) first = i; w.push(m <= c ? (m - l) / (c - l) : (r - m) / (r - c)); }
+    }
+    banks.push({ first: first, w: Float32Array.from(w) });
+  }
+  // bit-reversed order and the turns for a 512-point FFT
+  const rev = new Uint16Array(NFFT);
+  for (let i = 0, j = 0; i < NFFT; i++) {
+    rev[i] = j;
+    let bit = NFFT >> 1;
+    while (j & bit) { j ^= bit; bit >>= 1; }
+    j |= bit;
+  }
+  const cos = new Float32Array(NFFT / 2), sin = new Float32Array(NFFT / 2);
+  for (let i = 0; i < NFFT / 2; i++) { cos[i] = Math.cos(-2 * Math.PI * i / NFFT); sin[i] = Math.sin(-2 * Math.PI * i / NFFT); }
+  return { N: N, NFFT: NFFT, BINS: BINS, win: win, banks: banks, rev: rev, cos: cos, sin: sin };
+})();
+function fbank(x) {
+  const { N, NFFT, BINS, win, banks, rev, cos, sin } = FB;
+  const shift = 160;
+  const frames = x.length < N ? 0 : 1 + Math.floor((x.length - N) / shift);
+  const out = new Float32Array(frames * BINS);
+  const energy = new Float32Array(frames);
+  const fr = new Float64Array(N), re = new Float64Array(NFFT), im = new Float64Array(NFFT), pow = new Float64Array(NFFT / 2);
+  for (let f = 0; f < frames; f++) {
+    let mean = 0;
+    for (let i = 0; i < N; i++) { fr[i] = x[f * shift + i] * 32768; mean += fr[i]; }
+    mean /= N;
+    let e = 0;
+    for (let i = 0; i < N; i++) { fr[i] -= mean; e += fr[i] * fr[i]; }
+    energy[f] = e / N;
+    for (let i = N - 1; i > 0; i--) fr[i] -= 0.97 * fr[i - 1];
+    fr[0] -= 0.97 * fr[0];
+    for (let i = 0; i < NFFT; i++) { const k = rev[i]; re[i] = k < N ? fr[k] * win[k] : 0; im[i] = 0; }
+    for (let size = 2; size <= NFFT; size <<= 1) {
+      const halfSize = size >> 1, step = NFFT / size;
+      for (let i = 0; i < NFFT; i += size) {
+        for (let j = 0; j < halfSize; j++) {
+          const a = i + j, b = a + halfSize, c = cos[j * step], s = sin[j * step];
+          const tr = re[b] * c - im[b] * s, ti = re[b] * s + im[b] * c;
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        }
+      }
+    }
+    for (let i = 0; i < NFFT / 2; i++) pow[i] = re[i] * re[i] + im[i] * im[i];
+    for (let b = 0; b < BINS; b++) {
+      const bank = banks[b];
+      let s = 0;
+      for (let k = 0; k < bank.w.length; k++) s += bank.w[k] * pow[bank.first + k];
+      out[f * BINS + b] = Math.log(Math.max(s, 1.1920929e-7));
+    }
+  }
+  return { feats: out, frames: frames, energy: energy };
+}
+// Which 10 ms frames have speech in them: louder than the quiet parts by a margin.
+function speechFrames(energy) {
+  const n = energy.length;
+  if (!n) return [];
+  const db = Array.from(energy, e => 10 * Math.log10(e + 1e-3));
+  const sorted = db.slice().sort((a, b) => a - b);
+  const floor = sorted[Math.floor(n * 0.1)], top = sorted[Math.floor(n * 0.95)];
+  const cut = Math.max(floor + Math.min(12, (top - floor) * 0.45), 40); // 40 dB ≈ very quiet
+  const on = db.map(v => v > cut);
+  // fill short gaps and drop very short bits
+  const keep = new Array(n).fill(false);
+  for (let i = 0; i < n; i++) if (on[i]) for (let k = Math.max(0, i - 8); k <= Math.min(n - 1, i + 8); k++) keep[k] = true;
+  const idx = [];
+  for (let i = 0; i < n; i++) if (keep[i]) idx.push(i);
+  return idx;
+}
+// The voice "fingerprint" of a recording: 256 numbers (length 1), and how many seconds of speech it had.
+async function voicePrint(samples, onProgress) {
+  const { feats, frames, energy } = fbank(samples);
+  const idx = speechFrames(energy);
+  const speech = idx.length * 0.01;
+  if (idx.length < 50) return { emb: null, speech: speech };
+  const use = idx.length > 1500 ? idx.slice(0, 1500) : idx; // up to 15 seconds
+  const T = use.length, B = FB.BINS;
+  const sel = new Float32Array(T * B);
+  const mean = new Float32Array(B);
+  use.forEach((f, t) => { for (let b = 0; b < B; b++) { const v = feats[f * B + b]; sel[t * B + b] = v; mean[b] += v; } });
+  for (let b = 0; b < B; b++) mean[b] /= T;
+  for (let t = 0; t < T; t++) for (let b = 0; b < B; b++) sel[t * B + b] -= mean[b];
+  const sess = await aiSession(VOICE_MODEL_URL, onProgress);
+  const input = new ort.Tensor('float32', sel, [1, T, B]);
+  const res = await sess.run({ [sess.inputNames[0]]: input });
+  const e = Float32Array.from(res[sess.outputNames[0]].data);
+  let n = 0;
+  for (let i = 0; i < e.length; i++) n += e[i] * e[i];
+  n = Math.sqrt(n) || 1;
+  for (let i = 0; i < e.length; i++) e[i] /= n;
+  return { emb: e, speech: speech, frames: frames };
+}
+function voiceSame(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+
+// ---- Noa (Piper "noa", Hebrew, CC BY 4.0): asks the set questions out loud ----
+// Her model reads sounds (phonemes, with ˈ before the stressed vowel), so each question is written here in sounds.
+const NOA_PHONES = { newItem: 'pʁˈit χadˈaʃ?', whichCat: 'leʔˈejzo kategˈoʁja?', newCat: 'kategˈoʁja χadaʃˈa?' };
+const NOA_IDS = { '_': 0, '^': 1, '$': 2, ' ': 3, '!': 4, ',': 8, '.': 10, '?': 13, a: 14, b: 15, d: 17, e: 18, f: 19, h: 20, i: 21, j: 22, k: 23, l: 24, m: 25, n: 26, o: 27, p: 28, s: 31, t: 32, u: 33, v: 34, z: 38, g: 154, 'ʁ': 94, 'ʃ': 96, 'ʒ': 108, 'ʔ': 109, 'ˈ': 120, 'χ': 127, 'ʦ': 155 };
+const noaSounds = {};   // her questions as sound, made once and kept on the phone
+let noaPlaying = null, noaPreparing = null;
+const noaKeyUrl = key => 'https://mt.local/noa/' + key + '-' + encodeURIComponent(NOA_PHONES[key]) + '.f32';
+// Is this question's sound ready (in memory, or kept on the phone)?
+async function noaKept(key) {
+  if (noaSounds[key]) return true;
+  try {
+    const c = await caches.open(AI_CACHE);
+    const hit = await c.match(noaKeyUrl(key));
+    if (hit) { noaSounds[key] = new Float32Array(await hit.arrayBuffer()); return true; }
+  } catch (e) { /* not kept */ }
+  return false;
+}
+// Makes one question's sound with her model (Float32Array at 22050 a second) and keeps it.
+async function noaMake(key, onProgress) {
+  const sess = await aiSession(NOA_MODEL_URL, onProgress);
+  const ids = [1, 0];
+  for (const ch of NOA_PHONES[key]) { const id = NOA_IDS[ch]; if (id === undefined) continue; ids.push(id, 0); }
+  ids.push(2);
+  const feeds = {};
+  sess.inputNames.forEach(name => {
+    if (name === 'input') feeds[name] = new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]);
+    else if (name === 'input_lengths') feeds[name] = new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]);
+    else if (name === 'scales') feeds[name] = new ort.Tensor('float32', Float32Array.from([0.667, 1.0, 0.8]), [3]);
+    else if (name === 'sid') feeds[name] = new ort.Tensor('int64', BigInt64Array.from([0n]), [1]);
+  });
+  const res = await sess.run(feeds);
+  const raw = res[sess.outputNames[0]].data;
+  let peak = 0;
+  for (let i = 0; i < raw.length; i++) peak = Math.max(peak, Math.abs(raw[i]));
+  const out = new Float32Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = peak > 1e-6 ? raw[i] / peak * 0.9 : 0;
+  noaSounds[key] = out;
+  try { const c = await caches.open(AI_CACHE); await c.put(noaKeyUrl(key), new Response(out.buffer.slice(0))); } catch (e) { /* ignore */ }
+  return out;
+}
+// Gets her ready (once): downloads her model the first time, makes the questions, then frees the memory.
+function noaPrepare(onProgress) {
+  if (!noaPreparing) noaPreparing = (async () => {
+    const missing = [];
+    for (const k of Object.keys(NOA_PHONES)) if (!(await noaKept(k))) missing.push(k);
+    if (!missing.length) return;
+    for (const k of missing) await noaMake(k, onProgress);
+    const s = aiSessions[NOA_MODEL_URL];
+    delete aiSessions[NOA_MODEL_URL];
+    if (s) s.then(x => { if (x && x.release) x.release(); }).catch(() => {});
+  })().catch(e => { noaPreparing = null; throw e; });
+  return noaPreparing;
+}
+let noaSoonTimer = null;
+function noaPrepareSoon() { clearTimeout(noaSoonTimer); noaSoonTimer = setTimeout(() => { noaPrepare().catch(() => {}); }, 2000); }
+// Says one question and resolves when she has finished. Not ready yet: resolves at once (and gets her ready).
+async function noaSay(key) {
+  try {
+    if (!(await noaKept(key))) { noaPrepareSoon(); return; }
+    const ctx = aiAudioCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) { /* ignore */ } }
+    if (ctx.state !== 'running') return;
+    const pcm = noaSounds[key];
+    const buf = ctx.createBuffer(1, pcm.length, 22050);
+    buf.getChannelData(0).set(pcm);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    noaStop();
+    await new Promise(res => {
+      let done = false;
+      const end = () => { if (!done) { done = true; if (noaPlaying && noaPlaying.src === src) noaPlaying = null; res(); } };
+      src.onended = end;
+      setTimeout(end, pcm.length / 22050 * 1000 + 1500);
+      noaPlaying = { src: src, end: end };
+      src.start();
+    });
+  } catch (e) { /* she can't speak now: the question still shows and the mic still opens */ }
+}
+function noaStop() {
+  const p = noaPlaying;
+  noaPlaying = null;
+  if (p) { try { p.src.stop(); } catch (e) { /* ignore */ } p.end(); }
+}
+
+// ===== Learning his voice =====
+// The bar on the first page (אישי בלבד): each press records a few seconds of him talking, the AI makes a voice
+// "fingerprint" from it, and the fingerprints are averaged into his voice profile. 30 seconds of speech = 100%.
+// The profile is kept only on this phone (not in backups or shared data), so another phone learns its own owner.
+const VOICE_FULL_SEC = 30;
+function voiceProfile() {
+  try { const p = JSON.parse(localStorage.getItem('mt_voice_profile') || 'null'); return p && Array.isArray(p.emb) && p.emb.length ? p : null; }
+  catch (e) { return null; }
+}
+function voicePercent() { const p = voiceProfile(); return p ? Math.min(100, Math.floor(p.sec / VOICE_FULL_SEC * 100)) : 0; }
+// weightCap: how much one recording may change the profile (the everyday learning moves it only a little)
+function addToProfile(emb, sec, weightCap) {
+  const p = voiceProfile() || { v: 1, emb: null, sec: 0, n: 0 };
+  const w = p.emb ? Math.min(weightCap || 1, sec / (p.sec + sec)) : 1;
+  const e = new Float32Array(emb.length);
+  let n = 0;
+  for (let i = 0; i < e.length; i++) { e[i] = p.emb ? p.emb[i] * (1 - w) + emb[i] * w : emb[i]; n += e[i] * e[i]; }
+  n = Math.sqrt(n) || 1;
+  p.emb = Array.from(e, v => Math.round(v / n * 1e5) / 1e5);
+  p.sec = Math.round((p.sec + (weightCap ? sec * 0.25 : sec)) * 100) / 100;
+  p.n++;
+  try { localStorage.setItem('mt_voice_profile', JSON.stringify(p)); } catch (e2) { /* ignore */ }
+}
+function voiceBarHidden() { try { return localStorage.getItem('mt_voice_bar_hidden') === '1'; } catch (e) { return false; } }
+function setVoiceBarHidden(on) { try { localStorage.setItem('mt_voice_bar_hidden', on ? '1' : '0'); } catch (e) { /* ignore */ } drawVoiceBar(); }
+// text: what the bar says instead of "לומד את קולך X%" (while recording / downloading)
+function drawVoiceBar(text) {
+  const bar = document.getElementById('voiceLearnBar');
+  if (!bar) return;
+  const pct = voicePercent();
+  document.getElementById('vlFill').style.width = pct + '%';
+  document.getElementById('vlText').textContent = text || T().voiceLearn(pct);
+  bar.classList.toggle('full', pct >= 100);
+  document.body.classList.toggle('voiceBarHidden', voiceBarHidden() && pct >= 100 && !text);
+  const sw = document.getElementById('voiceBarSwitch');
+  if (sw) sw.checked = voiceBarHidden();
+}
+let voiceLearnRec = null, voiceLearnBusy = false;
+async function voiceLearnPress() {
+  const t = T(), msg = document.getElementById('startMsg');
+  if (voiceLearnRec) { voiceLearnRec.finish(); return; }
+  if (voiceLearnBusy) return;
+  if (activeRec) activeRec.cancel();
+  aiAudioCtx(); // started on this tap
+  aiSession(VOICE_MODEL_URL).catch(() => {}); // the AI gets ready while he talks
+  const bar = document.getElementById('voiceLearnBar');
+  let lastLoud = 0, rec = null, timer = null;
+  const started = Date.now();
+  voiceLearnBusy = true;
+  try { rec = await recordVoice(level => { if (level > 0.12) lastLoud = Date.now(); }); }
+  catch (e) { voiceLearnBusy = false; msg.textContent = t.voiceMicErr; return; }
+  const end = async use => {
+    if (voiceLearnRec !== me) return;
+    voiceLearnRec = null;
+    clearInterval(timer);
+    bar.classList.remove('recording');
+    const samples = rec.stop();
+    if (!use) { voiceLearnBusy = false; drawVoiceBar(); return; }
+    drawVoiceBar(t.voiceWorking);
+    try {
+      const r = await voicePrint(samples, p => drawVoiceBar(t.voiceDownloading(Math.round(p * 100))));
+      const prof = voiceProfile();
+      if (!r.emb || r.speech < 1.5) msg.textContent = t.voiceTooShort;
+      else if (prof && prof.n >= 2 && voiceSame(r.emb, prof.emb) < 0.3) msg.textContent = t.voiceNotYou;
+      else {
+        addToProfile(r.emb, r.speech);
+        const pct = voicePercent();
+        msg.textContent = pct >= 100 ? t.voiceDone : t.voiceLearned(pct);
+      }
+    } catch (e) { msg.textContent = navigator.onLine === false ? t.voiceNoNet : t.voiceAiErr; }
+    voiceLearnBusy = false;
+    drawVoiceBar();
+  };
+  const me = { finish: () => end(true), cancel: () => end(false) };
+  voiceLearnRec = me;
+  bar.classList.add('recording');
+  drawVoiceBar(t.voiceRecording);
+  msg.textContent = t.voiceTip;
+  // stops by itself: after 9 seconds, or when he stops talking for a moment
+  timer = setInterval(() => {
+    const now = Date.now();
+    if (now - started > 9000 || (lastLoud && now - started > 3500 && now - lastLoud > 1600)) end(true);
+  }, 200);
+}
+
+// ===== The filter: after his voice is learned (100%), only his voice is written =====
+// Every mic then also records what it hears (only here on the phone) and checks that it is his voice; words in
+// another voice are not written. Some phones can't record while they listen: the first time that shows, the
+// filter turns itself off on that phone ('off') and the mic works as before. 'ok' = it worked here once.
+function voiceGateState() { try { return localStorage.getItem('mt_voice_gate') || ''; } catch (e) { return ''; } }
+function setVoiceGateState(v) { try { localStorage.setItem('mt_voice_gate', v); } catch (e) { /* ignore */ } }
+function voiceGateStart() {
+  if (voiceGateState() === 'off' || voicePercent() < 100) return null;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+  if (!aiAudioCtx()) return null; // (started here, on the tap)
+  return { rec: null, waiting: null, failed: false, dead: false };
+}
+function voiceGateListen(g) {
+  if (!g || g.waiting || g.dead) return;
+  if (!aiAudio || aiAudio.state !== 'running') { g.dead = true; return; } // no tap this time: not checked
+  g.waiting = recordVoice().then(r => { if (g.dead) r.stop(); else g.rec = r; })
+    .catch(() => { g.failed = true; if (voiceGateState() !== 'ok') setVoiceGateState('off'); });
+}
+function voiceGateError(g, err) {
+  if (g && !g.dead && (g.rec || g.waiting) && (err === 'audio-capture' || err === 'aborted') && voiceGateState() !== 'ok') {
+    g.failed = true;
+    setVoiceGateState('off');
+  }
+}
+function voiceGateCancel(g) {
+  if (!g) return;
+  g.dead = true;
+  if (g.rec) { try { g.rec.stop(); } catch (e) { /* ignore */ } g.rec = null; }
+}
+// 'yes' (his voice, or can't tell), 'no' (another voice), 'off' (the filter just turned itself off on this phone)
+async function voiceGateEnd(g, said) {
+  if (g.waiting) { try { await g.waiting; } catch (e) { /* ignore */ } }
+  if (g.dead || !g.rec) { const failed = g.failed; voiceGateCancel(g); return failed ? 'off' : 'yes'; }
+  const r = g.rec;
+  g.rec = null;
+  g.dead = true;
+  const samples = r.stop();
+  let peak = 0;
+  for (let i = 0; i < samples.length; i += 2) peak = Math.max(peak, Math.abs(samples[i]));
+  if (!said) {
+    // nothing came from the listening, but the recording heard clear talk: on this phone the two can't share the mic
+    if (peak > 0.15 && voiceGateState() !== 'ok') { setVoiceGateState('off'); return 'off'; }
+    return 'yes';
+  }
+  if (samples.length < 4000 || peak < 0.003) { if (voiceGateState() !== 'ok') setVoiceGateState('off'); return 'yes'; } // the recording got no sound
+  if (voiceGateState() !== 'ok') setVoiceGateState('ok'); // both worked together on this phone
+  return (await voiceIsHis(samples)) ? 'yes' : 'no';
+}
+async function voiceIsHis(samples) {
+  const p = voiceProfile();
+  if (!p) return true;
+  try {
+    const cut = samples.length > 16000 * 8 ? samples.subarray(samples.length - 16000 * 8) : samples;
+    const r = await Promise.race([voicePrint(cut), new Promise(res => setTimeout(() => res(null), 15000))]); // (the first time the AI takes a few seconds to start)
+    voiceIsHis.last = r ? { speech: r.speech, score: r.emb ? voiceSame(r.emb, p.emb) : null } : { timeout: true }; // (for checking)
+    if (!r || !r.emb || r.speech < 1) return true; // too little speech to tell
+    const score = voiceSame(r.emb, p.emb);
+    if (score >= (r.speech >= 2 ? 0.5 : 0.42)) {
+      if (score >= 0.6 && r.speech >= 1.5) addToProfile(r.emb, r.speech, 0.05); // and it keeps learning him
+      return true;
+    }
+    return false;
+  } catch (e) { return true; }
+}
+
 async function boot() {
   const loading = document.getElementById('loadingPage');
   loading.textContent = 'Loading... / טוען...';
@@ -7454,6 +8087,8 @@ async function boot() {
   ['homeRow', 'middleArea', 'fileBar', 'versionCards'].forEach(id => { document.getElementById(id).style.display = 'none'; });
   showStartPage(true);
   document.getElementById('startMsg').textContent = hint('startHint');
+  drawVoiceBar();
+  if (voicePercent() >= 100 && voiceGateState() !== 'off') setTimeout(() => { aiSession(VOICE_MODEL_URL).catch(() => {}); }, 1500);
   importFromHash(); // a link with data (sent by WhatsApp): replace or add?
 }
 boot();

@@ -673,6 +673,45 @@ html[dir=ltr] #personalCards .card.inCard.lTop::after, html[dir=rtl] #personalCa
 body.personalOnly #personalCards .card.inCard, body.personalOnly #personalCards .card.inBody { background: #2DD4BF; border-color: #14B8A6; --lBg: #2DD4BF; --lLine: #14B8A6; }
 body.personalOnly #personalCards .card.inCard:not(.open):hover { background: #5EEAD4; }
 body.personalOnly #personalCards .card.inCard h3, body.personalOnly #personalCards .card.inCard .total { color: #053B35; }
+/* Card page (דף לקוח): "נכנס", "יוצא" and "נשאר" look and open like in אישי בלבד */
+#app .col.in { background: none; border: none; padding: 0; }
+#cardCards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+#cardCards .card { position: relative; justify-content: flex-start; background: var(--blueBg); border: 1px solid var(--blueLine); }
+#cardCards .card.inCard { grid-column: 1; grid-row: 1; }
+#cardCards .card.outCard { grid-column: 2; grid-row: 1; }
+#cardCards .card.leftCard { grid-column: 1 / -1; grid-row: 2; }
+#cardCards.hasOpen .card.leftCard { grid-row: 3; }
+#cardCards .card.clickCard { border-width: 2px; cursor: pointer; }
+#cardCards .card.outCard:not(.open):hover { background-color: var(--surface2); }
+#cardCards .card.clickCard h3::after { content: ' \25BE'; }
+#cardCards .card.clickCard.open h3::after { content: ' \25B4'; }
+#cardCards .card.lTop { z-index: 2; margin-bottom: -12px; padding-bottom: 24px; border-bottom: none; border-end-start-radius: 0; border-end-end-radius: 0; align-self: stretch; }
+#cardCards .card.lBody { grid-column: 1 / -1; grid-row: 2; z-index: 1; padding: 6px; border-style: solid; border-width: 2px; }
+#cardCards .card.inBody { border-start-start-radius: 0; }
+#cardCards .card.outBody { border-start-end-radius: 0; }
+#cardCards .card.outCard.open, #cardCards .card.outBody { border-color: var(--red); background: var(--redBg); --lBg: var(--redBg); --lLine: var(--red); }
+#cardCards .card.inCard, #cardCards .card.inBody { background-color: #2DD4BF; border-color: #14B8A6; --lBg: #2DD4BF; --lLine: #14B8A6; }
+#cardCards .card.inCard h3, #cardCards .card.inCard .total, #cardCards .card.inCard .priceMain, #cardCards .card.inCard .priceSub, #cardCards .card.inCard .jobPrice { color: #053B35; }
+#cardCards #incomeToggle:not(.open):hover { background-color: #5EEAD4; }
+#cardCards #incomeToggle.hasPrice { background-image: linear-gradient(to left, transparent 0, transparent var(--paid, 0%), #A7F3E6 var(--paid, 0%)); background-repeat: no-repeat; }
+html[dir=ltr] #cardCards #incomeToggle.hasPrice { background-image: linear-gradient(to right, transparent 0, transparent var(--paid, 0%), #A7F3E6 var(--paid, 0%)); }
+#cardCards #incomeToggle.hasPrice.lTop { background-size: 100% calc(100% - 12px); }
+#cardCards #incomeToggle.paidFull { border-color: #0F766E; }
+#cardCards .card.lTop::after { content: ''; position: absolute; bottom: 0; width: 16px; height: 16px; pointer-events: none; }
+#cardCards .card.inCard.lTop::after { inset-inline-start: 100%; }
+#cardCards .card.outCard.lTop::after { inset-inline-end: 100%; }
+html[dir=rtl] #cardCards .card.inCard.lTop::after, html[dir=ltr] #cardCards .card.outCard.lTop::after { background: radial-gradient(circle at 0 0, transparent 14px, var(--lLine) 14px, var(--lLine) 16px, var(--lBg) 16px); }
+html[dir=ltr] #cardCards .card.inCard.lTop::after, html[dir=rtl] #cardCards .card.outCard.lTop::after { background: radial-gradient(circle at 100% 0, transparent 14px, var(--lLine) 14px, var(--lLine) 16px, var(--lBg) 16px); }
+#cardCards .jobAdd { position: absolute; top: 10px; inset-inline-end: 10px; margin: 0; width: 32px; height: 32px; border-radius: 10px; }
+#cardBody .viewTabs { margin-bottom: 6px; }
+#cardBody .viewTab.active { background: var(--blue); color: #fff; }
+#cardBody .jobAddForm { margin-bottom: 6px; }
+#cardList { background: var(--surface); border-radius: 20px; padding: 6px; }
+#cardList .periodTitle { background: var(--blueBg); color: var(--blueText); }
+#cardList .periodRow.totalRow { background: var(--blueBg); color: var(--blueText); }
+#cardList .perLine { grid-template-columns: 74px minmax(0, 1fr) minmax(64px, auto) 32px 32px; gap: 6px; }
+#cardList .perLine button.edit, #cardList .perLine button.del { width: 32px; height: 32px; }
+#cardList .perLine .perNote { overflow-wrap: break-word; }
 /* More room for the description inside the open box */
 #personalPage .perLine { grid-template-columns: 74px minmax(0, 1fr) minmax(64px, auto) 32px 32px; gap: 6px; }
 #personalPage .perLine button.edit, #personalPage .perLine button.del { width: 32px; height: 32px; }
@@ -1356,23 +1395,35 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
     <div class="heard" id="heard"></div>
 
     <div class="col in">
-      <h2 class="income" data-t="incomeTitle"></h2>
-      <!-- Money in: its card, then the list -->
-      <div class="cards">
-        <div class="card moneyInCard" id="incomeToggle" role="button" tabindex="0" aria-expanded="false" onclick="if (!event.target.closest('.addIncome, .jobPrice')) toggleIncomeList()" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); toggleIncomeList(); }">
+      <!-- Like אישי בלבד: "נכנס" and "יוצא" side by side, "נשאר" a wide bar under them.
+           A tap on "נכנס" or "יוצא" opens its list inside it (one "L" shaped box); the other one stays small
+           in its corner, and "נשאר" moves down under the list. Another tap closes it. -->
+      <div class="cards" id="cardCards">
+        <div class="card clickCard inCard moneyInCard" id="incomeToggle" role="button" tabindex="0" aria-expanded="false" onclick="if (!event.target.closest('.addIncome, .jobPrice')) toggleIncomeList()" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); toggleIncomeList(); }">
           <button class="addIncome" onclick="addIncome()" data-t-title="addPlaceholder">+</button>
-          <h3 data-t="moneyIn"></h3>
+          <h3 data-t="personalIn"></h3>
           <div class="total income" id="tIncome">0.00</div>
-          <!-- Job price: the box fills with green as the money in adds up -->
+          <!-- Job price: the part already paid is the full teal, the part still to pay is lighter -->
           <div class="priceStatus" id="priceStatus"></div>
           <label class="jobPrice"><span data-t="jobPrice"></span><input type="text" id="jobPriceBox" inputmode="decimal" autocomplete="off" maxlength="12" onchange="saveJobPrice(this.value)" onkeydown="if (event.key === 'Enter') this.blur()"></label>
         </div>
-      </div>
-      <ul id="listIncome" class="entryList collapsed"></ul><!-- closed until the total above is tapped -->
-      <!-- Job spending: closed, only its title. A click opens its total and list; another click closes it. -->
-      <div class="jobSection closed" id="jobSection">
-        <div class="jobToggle" id="jobToggle" role="button" tabindex="0" aria-expanded="false" onclick="if (!event.target.closest('.jobAdd')) toggleJobSection()" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); toggleJobSection(); }"><span class="jobToggleTitle" data-t="jobSpending"></span><button class="jobAdd" id="jobAddBtn" type="button" onclick="openJobAdd()">+</button><span class="jobToggleSum" id="tJob">0.00</span></div>
-        <div class="jobBody">
+        <div class="card clickCard outCard" id="jobToggle" role="button" tabindex="0" aria-expanded="false" onclick="if (!event.target.closest('.jobAdd')) toggleJobSection()" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); toggleJobSection(); }">
+          <button class="jobAdd" id="jobAddBtn" type="button" onclick="openJobAdd()">+</button>
+          <h3 data-t="personalOut"></h3>
+          <div class="total personal" id="tJob">0.00</div>
+        </div>
+        <div class="card leftCard">
+          <h3 data-t="personalLeft"></h3>
+          <div class="total blueColor" id="tAfterJob">0.00</div>
+        </div>
+        <!-- The open one's list: joined under it into one "L" -->
+        <div class="card lBody" id="cardBody" style="display:none">
+          <div class="viewTabs">
+            <button id="cardDayBtn" class="viewTab" type="button" onclick="setCardView('day')" data-t="daily"></button>
+            <button id="cardWeekBtn" class="viewTab active" type="button" onclick="setCardView('week')" data-t="weekly"></button>
+            <button id="cardMonthBtn" class="viewTab" type="button" onclick="setCardView('month')" data-t="monthly"></button>
+            <button id="cardCatBtn" class="viewTab catToggle" type="button" aria-pressed="false" onclick="setCardView('category')" data-t="byCategory"></button>
+          </div>
           <!-- A new job expense: its description and amount -->
           <div class="inlineForm jobAddForm" id="jobAddForm" style="display:none">
             <input type="text" id="jobAddNote" class="inlineNote" maxlength="80" autocomplete="off">
@@ -1380,10 +1431,12 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
             <button class="inlineOk" id="jobAddOk" type="button" onclick="saveJobAdd()">&#10003;</button>
             <button class="inlineCancel" id="jobAddCancel" type="button" onclick="closeJobAdd()">&#10005;</button>
           </div>
-          <div class="listTitle" data-t="jobList"></div>
-          <ul id="listJob" class="entryList"></ul>
+          <div id="cardList"></div>
         </div>
       </div>
+      <!-- (old lists, no longer shown) -->
+      <ul id="listIncome" class="entryList" hidden></ul>
+      <ul id="listJob" class="entryList" hidden></ul>
       <!-- The percentage: a long box across the full width, right under "הוצאות עבודה" -->
       <div class="card tenBar tenWide">
         <h3><input type="number" id="pctBox" min="0" max="100" step="any" value="10" onchange="changePct()" oninput="changePct()">% <span data-t="pctLabel"></span></h3>
@@ -1400,10 +1453,6 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
       <div class="finishWrap">
         <button class="finishBtn" onclick="finishJob()" data-t="finishBtn"></button>
       </div>
-      <div class="afterJobBox">
-        <h3 data-t="afterJob"></h3>
-        <div class="total job" id="tAfterJob">0.00</div>
-      </div>
     </div>
   </div>
 </div>
@@ -1416,7 +1465,12 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 81;
+const APP_VERSION = 82;
+// Inside a card, like אישי: which part is open (null = only the three cards, 'in' = money in, 'out' = job
+// spending), and how its list is grouped (day / week / month, and "לפי קטגוריה" on or off).
+let cardOpen = null;
+let cardView = 'week';
+let cardByCat = false;
 const LS_MEM = {};
 const META_KEYS = ['money_lang', 'money_names', 'money_emails', 'money_items', 'money_cats', 'money_hide_hints', 'money_theme', 'money_business', 'money_items_p', 'money_cats_p', 'money_vat', 'money_show_pct', 'money_tax_points', 'money_show_personal', 'money_personal_only'];
 let booted = false;
@@ -2672,6 +2726,8 @@ const TEXT = {
     bizJobs: 'נשאר מעבודות שהסתיימו',
     bizNone: 'אין עדיין.',
     noPersonalIn: 'עדיין אין הכנסות אישיות.',
+    noCardIn: 'עדיין אין כסף שנכנס בכרטיס הזה.',
+    noCardOut: 'עדיין אין הוצאות עבודה בכרטיס הזה.',
     lightThemeNote: 'כבוי = עיצוב כהה',
     kinds: { income: 'הכנסה', job: 'הוצאות עבודה', personal: 'הוצאה אישית', business: 'הוצאות העסק' },
     micLang: 'he-IL',
@@ -2995,6 +3051,8 @@ const TEXT = {
     bizJobs: 'Left from finished jobs',
     bizNone: 'Nothing yet.',
     noPersonalIn: 'No personal income yet.',
+    noCardIn: 'No money in on this card yet.',
+    noCardOut: 'No job spending on this card yet.',
     lightThemeNote: 'Off = dark style',
     kinds: { income: 'Money in', job: 'Job spending', personal: 'Personal spending', business: 'Business spending' },
     micLang: 'en-GB',
@@ -5426,10 +5484,9 @@ function render() {
   listIncome.innerHTML = '';
   listJob.innerHTML = '';
   const totals = { income: 0, job: 0 };
-  box.entries.forEach((e, i) => {
+  box.entries.forEach(e => {
     if (e.kind !== 'income' && e.kind !== 'job') return; // older personal entries stay hidden
     totals[e.kind] += e.amount;
-    (e.kind === 'job' ? listJob : listIncome).appendChild(makeRow(e, i));
   });
   document.getElementById('tIncome').textContent = totals.income.toFixed(2);
   showJobPrice(box, totals.income);
@@ -5437,6 +5494,7 @@ function render() {
   document.getElementById('tVat').textContent = vatOf(totals.income).toFixed(2);
   document.getElementById('tAfterJob').textContent = (totals.income - totals.job).toFixed(2);
   document.getElementById('tJob').textContent = totals.job.toFixed(2);
+  renderCardParts();
 }
 
 // The percent you can change in the yellow bar. Saved for each box.
@@ -6770,13 +6828,113 @@ function applyPanels() {
 }
 
 // Inside a card the income list is closed: tapping the "כסף שנכנס" total opens it, tapping again closes it.
-function toggleIncomeList(open) {
-  const list = document.getElementById('listIncome');
-  const willOpen = open === undefined ? list.classList.contains('collapsed') : open;
-  list.classList.toggle('collapsed', !willOpen);
-  const card = document.getElementById('incomeToggle');
-  card.classList.toggle('open', willOpen);
-  card.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+function toggleIncomeList(open) { setCardOpen('in', open); }
+function setCardOpen(which, open) {
+  const willOpen = open === undefined ? cardOpen !== which : open;
+  if (willOpen) cardOpen = which; else if (cardOpen === which) cardOpen = null;
+  if (cardOpen !== 'out') closeJobAdd();
+  renderCardParts();
+}
+function setCardView(v) {
+  if (v === 'category') cardByCat = !cardByCat; else cardView = v;
+  renderCardTable();
+}
+// The three cards: the open one joins its list under it into one "L" (the other card sits in the L's notch).
+function renderCardParts() {
+  const cards = document.getElementById('cardCards');
+  const body = document.getElementById('cardBody');
+  if (!cards || !body) return;
+  cards.classList.toggle('hasOpen', !!cardOpen);
+  [['incomeToggle', 'in'], ['jobToggle', 'out']].forEach(([id, which]) => {
+    const card = document.getElementById(id);
+    const isOpen = cardOpen === which;
+    card.classList.toggle('open', isOpen);
+    card.classList.toggle('lTop', isOpen);
+    card.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+  body.style.display = cardOpen ? '' : 'none';
+  body.classList.toggle('inBody', cardOpen === 'in');
+  body.classList.toggle('outBody', cardOpen === 'out');
+  renderCardTable();
+}
+// The open list, the same table as in אישי: the date line, the column names, then date | description | amount | ✎ | ✕.
+function renderCardTable() {
+  const t = T();
+  const box = cur();
+  const list = document.getElementById('cardList');
+  if (!list) return;
+  [['cardDayBtn', 'day'], ['cardWeekBtn', 'week'], ['cardMonthBtn', 'month']].forEach(([id, v]) => document.getElementById(id).classList.toggle('active', cardView === v));
+  document.getElementById('cardCatBtn').classList.toggle('active', cardByCat);
+  document.getElementById('cardCatBtn').setAttribute('aria-pressed', cardByCat ? 'true' : 'false');
+  list.innerHTML = '';
+  if (!box || !cardOpen) return;
+  const isIn = cardOpen === 'in';
+  const shown = box.entries.filter(e => e.kind === (isIn ? 'income' : 'job'));
+  const emptyText = isIn ? t.noCardIn : t.noCardOut;
+  if (!shown.length) { list.appendChild(cell(emptyText, 'savedTitle')); return; }
+  const saveCard = () => { saveBoxes(); render(); renderHome(); renderSummaries(); };
+  const descOf = e => withoutCardName(shownNote(e), box);
+  if (cardByCat) {
+    renderPeriodCategories(list, shown, cardView, {
+      prefix: 'card|' + box.id + '|' + cardOpen, redraw: renderCardTable, scope: 'business', emptyText: emptyText,
+      nameOf: descOf, sign: () => (isIn ? '+' : '-'), onSave: saveCard, budgetScope: isIn ? null : 'business'
+    });
+    return;
+  }
+  const periods = {};
+  const noDate = [];
+  shown.forEach(e => {
+    const d = entryDate(e);
+    if (!d) { noDate.push(e); return; }
+    const k = periodKey(d, cardView);
+    (periods[k] = periods[k] || []).push(e);
+  });
+  const groups = Object.keys(periods).sort().reverse().map(k => ({ key: k, label: periodLabel(k, cardView), items: periods[k] }));
+  if (noDate.length) groups.push({ key: 'none', label: '—', items: noDate }); // old entries with no readable date
+  groups.forEach((g, idx) => {
+    // Only the newest date line is open until you tap another one.
+    const foldKey = 'card|' + box.id + '|' + cardOpen + '|' + cardView + '|' + g.key;
+    const open = periodFolds.has(foldKey) ? periodFolds.get(foldKey) : idx === 0;
+    const title = document.createElement('div');
+    title.className = 'periodTitle foldTitle';
+    title.append(cell((open ? '▾ ' : '▸ ') + g.label));
+    title.onclick = () => { periodFolds.set(foldKey, !open); renderCardTable(); };
+    list.appendChild(title);
+    if (!open) return;
+    const headRow = document.createElement('div');
+    headRow.className = 'perLine perHeadRow';
+    headRow.append(cell(t.colDate), cell(t.colDesc), cell(t.colAmount, 'perHeadAmount'), cell(''), cell(''));
+    list.appendChild(headRow);
+    g.items.slice().sort((a, b) => (b.day || '').localeCompare(a.day || '')).forEach(e => {
+      const line = document.createElement('div');
+      line.className = 'perLine';
+      const amt = document.createElement('strong');
+      amt.className = isIn ? 'income' : 'personal';
+      amt.textContent = (isIn ? '+' : '-') + e.amount.toFixed(2);
+      const edit = document.createElement('button');
+      edit.className = 'edit';
+      edit.title = t.editTitle;
+      edit.textContent = '\u270E';
+      edit.onclick = ev => {
+        ev.stopPropagation();
+        openEntryEditor(e, 'business', false, () => { saveCard(); heard.textContent = T().corrected + e.amount.toFixed(2); }, line);
+      };
+      const del = document.createElement('button');
+      del.className = 'del';
+      del.textContent = '\u2715';
+      del.onclick = ev => { ev.stopPropagation(); const i = box.entries.indexOf(e); if (i >= 0) box.entries.splice(i, 1); saveCard(); };
+      line.append(cell(e.date || '', 'perDate'), cell(descOf(e), 'perNote'), amt, edit, del);
+      list.appendChild(line);
+    });
+    const total = document.createElement('div');
+    total.className = 'perTotal perTotalOne';
+    const d = document.createElement('div');
+    const label = document.createElement('span');
+    label.textContent = t.totalLabel;
+    d.append(label, document.createTextNode(g.items.reduce((sum, e) => sum + e.amount, 0).toFixed(2)));
+    total.appendChild(d);
+    list.appendChild(total);
+  });
 }
 // "+" next to "הוצאות עבודה": a small box to type a new job expense (description and amount).
 function openJobAdd() {
@@ -6811,13 +6969,7 @@ function saveJobAdd() {
   if (ev.key === 'Enter') { ev.preventDefault(); if (id === 'jobAddNote') document.getElementById('jobAddAmount').focus(); else saveJobAdd(); }
   if (ev.key === 'Escape') closeJobAdd();
 }));
-function toggleJobSection(open) {
-  const sec = document.getElementById('jobSection');
-  const willOpen = open === undefined ? sec.classList.contains('closed') : open;
-  sec.classList.toggle('closed', !willOpen);
-  if (!willOpen) closeJobAdd();
-  document.getElementById('jobToggle').setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-}
+function toggleJobSection(open) { setCardOpen('out', open); }
 // Leaving a page: close everything that was opened on it (panels, folded lists, menus, windows, the mic),
 // so the page starts fresh the next time.
 function resetPageState() {
@@ -6848,6 +7000,9 @@ function resetPageState() {
   jobByName = false;
   personalByCat = false;
   personalOpen = null; // the personal page opens with only its three cards
+  cardOpen = null; // and so does a card
+  cardView = 'week';
+  cardByCat = false;
   settingsSection(null);
   document.getElementById('fileMsg').textContent = '';
   document.getElementById('homeMicMsg').textContent = '';

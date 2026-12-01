@@ -242,6 +242,21 @@ body.compactBoxes .tile .rename, body.compactBoxes .tile .removeTile { padding: 
 #askOverlay.show { display: flex; }
 #pickOverlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 60; align-items: center; justify-content: center; }
 #pickOverlay.show { display: flex; }
+/* Deeper learning of the voice (opened from Settings) */
+#deepOverlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 60; align-items: center; justify-content: center; }
+#deepOverlay.show { display: flex; }
+.deepDialog { width: min(420px, 92vw); display: flex; flex-direction: column; gap: 14px; }
+.deepDialog p { margin: 0; line-height: 1.5; }
+.deepBar { position: relative; height: 14px; border-radius: 7px; background: var(--surface2); border: 1px solid var(--line); overflow: hidden; }
+.deepFill { position: absolute; top: 0; bottom: 0; right: 0; width: 0; background: rgba(45, 212, 191, 0.6); transition: width .3s ease; }
+html[dir=ltr] .deepFill { right: auto; left: 0; }
+.deepDialog.recording .deepBar { border-color: var(--red); box-shadow: 0 0 0 3px var(--redLine); }
+.deepDialog .dialogButtons button[hidden] { display: none; }
+.settingsDialog .deepVoiceBtn { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: clamp(5px, 1.05vh, 10px) 0; border: 0; border-top: 1px solid var(--rowLine); background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.settingsDialog .deepVoiceBtn .switchText { display: flex; flex-direction: column; gap: 2px; }
+.settingsDialog .deepVoiceBtn .switchLabel { font-size: clamp(16px, 2.15vh, 18px); font-weight: 500; color: var(--text); }
+.settingsDialog .deepVoiceBtn .switchNote { font-size: clamp(12.5px, 1.65vh, 14px); line-height: 1.3; color: var(--muted); }
+.settingsDialog .deepVoiceBtn .ico { flex: 0 0 auto; width: 26px; height: 26px; color: var(--blueText); }
 #pickText { white-space: pre-wrap; text-align: center; font-size: 16px; margin: 0; }
 #pickList button { width: 100%; padding: 10px; font-size: 17px; border: 1px solid #4a6cf7; border-radius: 8px; background: #f4f6ff; cursor: pointer; text-align: center; }
 #pickList button.pickPersonal { background: #2a6df4; color: white; border-color: #2a6df4; font-weight: bold; }
@@ -1105,6 +1120,14 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
     <div class="dialogButtons"><button class="cancelBtn" id="pickCancel"></button></div>
   </div>
 </div>
+<div id="deepOverlay">
+  <div class="nameDialog deepDialog">
+    <h3 data-t="deepVoiceBtn"></h3>
+    <p id="deepText"></p>
+    <div class="deepBar" id="deepBar"><span class="deepFill" id="deepFill"></span></div>
+    <div class="dialogButtons"><button class="okBtn" id="deepGo" type="button"></button><button class="cancelBtn" id="deepCancel" type="button"></button></div>
+  </div>
+</div>
 <div id="askOverlay">
   <div class="nameDialog">
     <p id="askText"></p>
@@ -1158,6 +1181,12 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
       <input type="checkbox" id="voiceBarSwitch" role="switch" onchange="setVoiceBarHidden(this.checked)">
       <span class="switchTrack" aria-hidden="true"></span>
     </label>
+    <label class="switchRow">
+      <span class="switchText"><span class="switchLabel" data-t="noaSwitch"></span><span class="switchNote" data-t="noaSwitchNote"></span></span>
+      <input type="checkbox" id="noaSwitch" role="switch" onchange="setNoaOn(this.checked)">
+      <span class="switchTrack" aria-hidden="true"></span>
+    </label>
+    <button class="deepVoiceBtn" id="deepVoiceBtn" type="button" onclick="closeSettings(); openDeepVoice()"><span class="switchText"><span class="switchLabel" data-t="deepVoiceBtn"></span><span class="switchNote" data-t="deepVoiceNote"></span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></button>
     <!-- Sections that open in place (so the main page fits on one screen) -->
     <div class="setSections" id="setSections">
       <button class="setSectionBtn" type="button" onclick="settingsSection('share')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4"/><path d="M15.4 6.5l-6.8 4"/></svg><span data-t="shareTitle"></span></button>
@@ -1488,7 +1517,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 84;
+const APP_VERSION = 85;
 // Inside a card, like אישי: which part is open (null = only the three cards, 'in' = money in, 'out' = job
 // spending), and how its list is grouped (day / week / month, and "לפי קטגוריה" on or off).
 let cardOpen = null;
@@ -2237,7 +2266,7 @@ function ask(message, withInput, def) {
     };
     const yesNo = [{ label: ok.textContent, match: saysYes, value: true }, { label: cancel.textContent, match: saysNo, value: false }];
     const answers = listenForAnswer(mic, micMsg, () => !closed && ov.classList.contains('show'), (text, again) =>
-      actOnAnswer(text, yesNo, micMsg, o => finish(o.value), () => finish(false), again));
+      actOnAnswer(text, yesNo, micMsg, o => finish(o.value), () => finish(false), again), text => !!pickAnswer(text, yesNo) || saysCancel(text));
     mic.onclick = answers.tap;
     if (canListen) setTimeout(answers.start, 400);
     ok.onclick = () => finish(withInput ? inp.value : true);
@@ -2274,13 +2303,16 @@ function pickAnswer(text, options) {
 function saysCancel(text) { return answerWords(text).some(w => /^(ביטול|בטל|תבטל|cancel)$/.test(w)); }
 // Listens for the answer to a question while it is open: starts by itself, and listens again (up to 3 times)
 // when nothing was heard or the answer was not understood. onText(text, listenAgain).
-function listenForAnswer(btn, msgEl, isOpen, onText) {
+// It waits ANSWER_WAIT for the answer (5 seconds more than the other mics), and fits(text) (optional) says when
+// what is heard so far is already an answer (a category, an item, כן / לא...): then it stops at once and goes on.
+const ANSWER_WAIT = 10000;
+function listenForAnswer(btn, msgEl, isOpen, onText, fits) {
   let tries = 0;
   const go = () => {
     if (!isOpen() || tries >= 3) return;
     if (activeRec && activeRec.btn === btn) return; // already listening
     tries++;
-    startVoice(btn, msgEl, text => { if (isOpen()) onText(text, again); }, () => { if (isOpen()) setTimeout(go, 700); });
+    startVoice(btn, msgEl, text => { if (isOpen()) onText(text, again); }, () => { if (isOpen()) setTimeout(go, 700); }, { wait: ANSWER_WAIT, fits: fits });
   };
   const again = () => setTimeout(go, 1400); // after "not understood", so the message can be read
   return {
@@ -2315,8 +2347,12 @@ let browserSpeechFailed = false; // also kept for this visit, in case storage is
 let activeRec = null;
 // onNothing (optional): called when the mic ended without hearing anything, or could not start because
 // the browser was still finishing the last recording (so a question can listen again).
-function startVoice(btn, msgEl, onText, onNothing) {
+// opts (optional): { wait: how long to wait for talking (ms, 5000 when not given),
+//                   fits(text): what was heard so far is already a whole answer - stop now and use it }
+function startVoice(btn, msgEl, onText, onNothing, opts) {
   const t = T();
+  const WAIT = (opts && opts.wait) || 5000;
+  const fits = opts && opts.fits;
   noaUnlock(); // (a mic press is a tap: from now on the phone lets Noa speak)
   // Pressing the same mic again: stop now and use what was said so far.
   if (activeRec) {
@@ -2325,14 +2361,12 @@ function startVoice(btn, msgEl, onText, onNothing) {
     a.cancel();
   }
   if (SR && (!dictation || (!browserSpeechFailed && !browserSpeechBlocked()))) {
-    const rec = new SR();
-    rec.lang = 'he-IL'; // always Hebrew (the user speaks Hebrew), even when the app is in English
-    rec.interimResults = true; // keep what was heard so far, in case the mic is stopped by hand
-    let finished = false, heardSoFar = '';
+    let finished = false, heardSoFar = '', restarts = 0, lastAct = Date.now(), rec = null;
     const gate = voiceGateStart(); // his voice is learned: also check that it is his voice
     const finish = () => {
       if (finished) return;
       finished = true;
+      clearTimeout(silence);
       btn.classList.remove('listening');
       if (activeRec === me) activeRec = null;
       const said = heardSoFar.trim();
@@ -2353,11 +2387,13 @@ function startVoice(btn, msgEl, onText, onNothing) {
       btn: btn,
       // rec.stop() makes the browser hand over the last words at once; finish() runs on that result or on the end.
       stop: () => { msgEl.textContent = t.stopping; try { rec.stop(); } catch (e) { finish(); } },
-      cancel: () => { finished = true; voiceGateCancel(gate); btn.classList.remove('listening'); if (activeRec === me) activeRec = null; try { rec.abort(); } catch (e) { /* ignore */ } }
+      cancel: () => { finished = true; clearTimeout(silence); voiceGateCancel(gate); btn.classList.remove('listening'); if (activeRec === me) activeRec = null; try { rec.abort(); } catch (e) { /* ignore */ } }
     };
-    // Nothing said for 5 seconds: stop listening (the wave goes away). Any sound of speech restarts the 5 seconds.
+    // Nothing said for WAIT (5 seconds; 10 for the answer to a question): stop listening (the wave goes away).
+    // Any sound of speech starts the time again.
     let silence = null;
-    const quiet = () => {
+    const quiet = reset => {
+      if (reset !== false) lastAct = Date.now();
       clearTimeout(silence);
       silence = setTimeout(() => {
         if (finished) return;
@@ -2369,42 +2405,68 @@ function startVoice(btn, msgEl, onText, onNothing) {
         try { rec.abort(); } catch (e) { /* ignore */ }
         msgEl.textContent = t.cantHear;
         if (onNothing) onNothing();
-      }, 5000);
+      }, Math.max(50, lastAct + WAIT - Date.now()));
     };
-    rec.onstart = () => { btn.classList.add('listening'); msgEl.textContent = t.listening; quiet(); voiceGateListen(gate); };
-    rec.onsoundstart = () => waveKick(0.35);
-    rec.onspeechstart = () => { waveKick(0.8); quiet(); };
-    rec.onend = () => { clearTimeout(silence); finish(); };
-    rec.onerror = e => {
-      voiceGateError(gate, e.error);
-      const blocked = ['not-allowed', 'service-not-allowed', 'audio-capture', 'network'].indexOf(e.error) >= 0;
-      if (blocked && dictation) {
-        finished = true;
-        voiceGateCancel(gate);
-        btn.classList.remove('listening');
-        if (activeRec === me) activeRec = null;
-        browserSpeechFailed = true;
-        markBrowserSpeechBlocked();
-        msgEl.textContent = t.pressAgain;
-      } else if (blocked && e.error === 'not-allowed') {
-        finished = true;
-        voiceGateCancel(gate);
-        btn.classList.remove('listening');
-        if (activeRec === me) activeRec = null;
-        msgEl.textContent = t.micBlocked;
-      }
-      // Other errors: onend follows and finish() uses whatever was heard.
+    // The answer is already there: stop recording now and go on (no waiting for the rest of the time).
+    const takeNow = () => {
+      const r = rec;
+      r.onresult = r.onend = r.onerror = r.onspeechstart = r.onsoundstart = null;
+      finish();
+      try { r.abort(); } catch (e) { /* ignore */ }
     };
-    rec.onresult = e => {
-      let said = '', isFinal = false;
-      for (let i = 0; i < e.results.length; i++) { said += e.results[i][0].transcript; if (e.results[i].isFinal) isFinal = true; }
-      said = toHebrewLetters(said);
-      heardSoFar = said;
-      quiet();
-      waveKick(0.55 + Math.random() * 0.45); // words coming in: the wave jumps
-      if (said.trim()) msgEl.textContent = t.listening + ' "' + said.trim() + '"';
-      if (isFinal) finish();
+    const make = () => {
+      const r = new SR();
+      r.lang = 'he-IL'; // always Hebrew (the user speaks Hebrew), even when the app is in English
+      r.interimResults = true; // keep what was heard so far, in case the mic is stopped by hand
+      r.onstart = () => { btn.classList.add('listening'); if (!restarts) { msgEl.textContent = t.listening; quiet(); } else quiet(false); voiceGateListen(gate); };
+      r.onsoundstart = () => waveKick(0.35);
+      r.onspeechstart = () => { waveKick(0.8); quiet(); };
+      r.onend = () => {
+        // The phone stopped listening by itself before the waiting time was over, and nothing was heard: listen on.
+        if (!finished && !heardSoFar.trim() && restarts < 6 && Date.now() - lastAct < WAIT - 600) {
+          restarts++;
+          rec = make();
+          try { rec.start(); return; } catch (e) { /* could not: it ends as usual */ }
+        }
+        clearTimeout(silence);
+        finish();
+      };
+      r.onerror = e => {
+        voiceGateError(gate, e.error);
+        const blocked = ['not-allowed', 'service-not-allowed', 'audio-capture', 'network'].indexOf(e.error) >= 0;
+        if (blocked && dictation) {
+          finished = true;
+          clearTimeout(silence);
+          voiceGateCancel(gate);
+          btn.classList.remove('listening');
+          if (activeRec === me) activeRec = null;
+          browserSpeechFailed = true;
+          markBrowserSpeechBlocked();
+          msgEl.textContent = t.pressAgain;
+        } else if (blocked && e.error === 'not-allowed') {
+          finished = true;
+          clearTimeout(silence);
+          voiceGateCancel(gate);
+          btn.classList.remove('listening');
+          if (activeRec === me) activeRec = null;
+          msgEl.textContent = t.micBlocked;
+        }
+        // Other errors: onend follows and finish() uses whatever was heard.
+      };
+      r.onresult = e => {
+        let said = '', isFinal = false;
+        for (let i = 0; i < e.results.length; i++) { said += e.results[i][0].transcript; if (e.results[i].isFinal) isFinal = true; }
+        said = toHebrewLetters(said);
+        heardSoFar = said;
+        quiet();
+        waveKick(0.55 + Math.random() * 0.45); // words coming in: the wave jumps
+        if (said.trim()) msgEl.textContent = t.listening + ' "' + said.trim() + '"';
+        if (isFinal) finish();
+        else if (fits && said.trim() && fits(said.trim())) takeNow();
+      };
+      return r;
     };
+    rec = make();
     activeRec = me;
     try { rec.start(); return; } catch (err) {
       activeRec = null;
@@ -2428,10 +2490,15 @@ function startVoice(btn, msgEl, onText, onNothing) {
       else if (code === 'unavailable') msgEl.textContent = t.noVoice;
       else if (code !== 'dismissed' && code !== 'stopped' && code !== 'viewer_stopped' && code !== 'hidden') msgEl.textContent = t.cantHear;
     };
-    offs.push(dictation.onPartial(e => { if (e.text) { waveKick(0.55 + Math.random() * 0.45); clearTimeout(timer); lastPartial = e.text; msgEl.textContent = t.listening + ' "' + (text + ' ' + e.text).trim() + '"'; } }));
+    offs.push(dictation.onPartial(e => {
+      if (!e.text) return;
+      waveKick(0.55 + Math.random() * 0.45); clearTimeout(timer); lastPartial = e.text;
+      msgEl.textContent = t.listening + ' "' + (text + ' ' + e.text).trim() + '"';
+      if (fits && fits(toHebrewLetters((text + ' ' + e.text).trim()))) dictation.stop().catch(() => {}); // an answer that fits: at once
+    }));
     offs.push(dictation.onFinal(e => { text += (text ? ' ' : '') + toHebrewLetters(e.text); lastPartial = ''; stopIn(1500); }));
     offs.push(dictation.onState(e => {
-      if (e.state === 'listening') { btn.classList.add('listening'); msgEl.textContent = t.listening; stopIn(5000); } // nothing said: stop after 5 seconds
+      if (e.state === 'listening') { btn.classList.add('listening'); msgEl.textContent = t.listening; stopIn(WAIT); } // nothing said: stop after 5 seconds (10 for an answer)
       if (e.state !== 'idle') return;
       done();
       // Stopped by a second press: the words not yet final still count.
@@ -2769,15 +2836,16 @@ const TEXT = {
     noPersonalIn: 'עדיין אין הכנסות אישיות.',
     noCardIn: 'עדיין אין כסף שנכנס בכרטיס הזה.',
     noCardOut: 'עדיין אין הוצאות עבודה בכרטיס הזה.',
-    voiceLearn: p => 'לומד את קולך ' + p + '%',
+    voiceLearn: (p, l) => 'רמה ' + l + ' · לומד את קולך ' + p + '%',
     voiceRecording: 'מקליט… דבר עכשיו',
     voiceWorking: 'לומד…',
     voiceDownloading: p => 'מוריד את הבינה (רק פעם אחת)… ' + p + '%',
     voiceTip: 'דבר כרגיל כמה שניות, למשל: "חמישים שקל סופר". לחיצה נוספת על הפס עוצרת.',
     voiceTooShort: 'לא שמעתי מספיק דיבור. לחץ שוב ודבר עוד קצת.',
     voiceNotYou: 'זה לא נשמע כמו הקול שלך, אז לא למדתי מזה.',
-    voiceLearned: p => 'למדתי עוד מהקול שלך: ' + p + '%. לחץ שוב על הפס כדי להמשיך.',
-    voiceDone: 'הקול שלך נלמד (100%). מעכשיו המיקרופון רושם רק את הקול שלך.',
+    voiceLearned: (p, l) => 'למדתי עוד מהקול שלך: רמה ' + l + ', ' + p + '%. לחץ שוב על הפס כדי להמשיך.',
+    voiceLevelUp: l => 'עלית לרמה ' + l + '! אני מכיר את הקול שלך טוב יותר.',
+    voiceDone: 'רמה 1 הושלמה: הקול שלך נלמד. מעכשיו המיקרופון רושם רק את הקול שלך, וממשיך ללמוד אותו בכל פעם שהוא שומע אותך.',
     voiceNoNet: 'בפעם הראשונה צריך אינטרנט כדי להוריד את הבינה. נסה שוב כשיש חיבור.',
     voiceAiErr: 'הבינה לא הצליחה לעבוד הפעם. נסה שוב.',
     voiceMicErr: 'אין גישה למיקרופון. צריך לאשר לאתר להשתמש במיקרופון.',
@@ -2787,7 +2855,19 @@ const TEXT = {
     voiceChecking: 'בודק שזה הקול שלך…',
     voiceFilterOff: 'הטלפון הזה לא נותן לסנן קולות בזמן שהוא מקשיב, אז הסינון כובה כאן והמיקרופון עובד כרגיל. לחץ שוב ודבר.',
     voiceBarHide: 'הסתר את הפס "לומד את קולך"',
-    voiceBarHideNote: 'רק אחרי 100%. הלמידה ממשיכה גם כשהפס מוסתר',
+    voiceBarHideNote: 'רק אחרי רמה 1 (100%). הלמידה ממשיכה גם כשהפס מוסתר',
+    noaSwitch: 'הקול של נועה',
+    noaSwitchNote: 'כבוי = נועה לא מדברת (השאלות נשארות)',
+    deepVoiceBtn: 'למידה עמוקה של הקול שלך',
+    deepVoiceNote: 'כשהיא מתבלבלת או לא מזהה אותך',
+    deepIntro: 'אקליט עוד מהקול שלך ואלמד אותו לעומק, כדי לזהות אותך טוב יותר ולא להתבלבל עם אחרים. לחץ "התחל" ודבר בחופשיות כ-20 שניות, למשל ספר מה עשית היום או אמור כמה הוצאות, כמו שאתה מדבר לטלפון בדרך כלל. כדאי שרק אתה תדבר בזמן ההקלטה.',
+    deepStart: 'התחל',
+    deepFinish: 'סיים',
+    deepRecording: s => 'מקליט… דבר עכשיו (' + s + ' מתוך 20 שניות)',
+    deepWorking: p => 'לומד לעומק… ' + p + '%',
+    deepTooShort: 'לא שמעתי מספיק דיבור. לחץ "התחל" ודבר לפחות 10 שניות.',
+    deepDone: l => 'סיימתי! למדתי את הקול שלך לעומק, ועכשיו אזהה אותך טוב יותר (רמה ' + l + ').',
+    deepReplaced: l => 'סיימתי! הקול שנשמר קודם לא התאים לקול שלך (כנראה התערבב עם קול של מישהו אחר), אז בניתי אותו מחדש מההקלטה הזאת. עכשיו אזהה אותך טוב יותר (רמה ' + l + ').',
     newItemAsk: name => 'פריט חדש: "' + name + '"?',
     whichCatAloud: name => 'לאיזו קטגוריה שייך "' + name + '"?',
     newCatAsk: cat => 'קטגוריה חדשה: "' + cat + '"?',
@@ -3116,15 +3196,16 @@ const TEXT = {
     noPersonalIn: 'No personal income yet.',
     noCardIn: 'No money in on this card yet.',
     noCardOut: 'No job spending on this card yet.',
-    voiceLearn: p => 'Learning your voice ' + p + '%',
+    voiceLearn: (p, l) => 'Level ' + l + ' · Learning your voice ' + p + '%',
     voiceRecording: 'Recording… talk now',
     voiceWorking: 'Learning…',
     voiceDownloading: p => 'Downloading the AI (only once)… ' + p + '%',
     voiceTip: 'Talk normally for a few seconds, for example: "fifty shekels supermarket". Press the bar again to stop.',
     voiceTooShort: 'I did not hear enough talking. Press again and talk a little longer.',
     voiceNotYou: 'That does not sound like your voice, so I did not learn from it.',
-    voiceLearned: p => 'Learned more of your voice: ' + p + '%. Press the bar again to go on.',
-    voiceDone: 'Your voice is learned (100%). From now on the mic writes only your voice.',
+    voiceLearned: (p, l) => 'Learned more of your voice: level ' + l + ', ' + p + '%. Press the bar again to go on.',
+    voiceLevelUp: l => 'You reached level ' + l + '! I know your voice better now.',
+    voiceDone: 'Level 1 done: your voice is learned. From now on the mic writes only your voice, and keeps learning it every time it hears you.',
     voiceNoNet: 'The first time needs internet to download the AI. Try again when you are online.',
     voiceAiErr: 'The AI could not work this time. Try again.',
     voiceMicErr: 'No access to the microphone. Allow this site to use the microphone.',
@@ -3134,7 +3215,19 @@ const TEXT = {
     voiceChecking: 'Checking that it is your voice…',
     voiceFilterOff: 'This phone does not let the app check voices while it listens, so the filter is off here and the mic works as before. Press again and talk.',
     voiceBarHide: 'Hide the "Learning your voice" bar',
-    voiceBarHideNote: 'Only after 100%. Learning goes on when it is hidden',
+    voiceBarHideNote: 'Only after level 1 (100%). Learning goes on when it is hidden',
+    noaSwitch: 'Noa\'s voice',
+    noaSwitchNote: 'Off = Noa is silent (questions stay)',
+    deepVoiceBtn: 'Deeper learning of your voice',
+    deepVoiceNote: 'When it mixes you up or does not know you',
+    deepIntro: 'I will record more of your voice and learn it in depth, so I recognise you better and do not mix you up with others. Press "Start" and talk freely for about 20 seconds, for example about your day or a few expenses, the way you usually talk to the phone. Best if only you talk while it records.',
+    deepStart: 'Start',
+    deepFinish: 'Finish',
+    deepRecording: s => 'Recording… talk now (' + s + ' of 20 seconds)',
+    deepWorking: p => 'Learning in depth… ' + p + '%',
+    deepTooShort: 'I did not hear enough talking. Press "Start" and talk for at least 10 seconds.',
+    deepDone: l => 'Done! I learned your voice in depth and will recognise you better now (level ' + l + ').',
+    deepReplaced: l => 'Done! The voice saved before did not match yours (it was probably mixed with someone else), so I built it again from this recording. I will recognise you better now (level ' + l + ').',
     newItemAsk: name => 'New item: "' + name + '"?',
     whichCatAloud: name => 'Which category is "' + name + '" in?',
     newCatAsk: cat => 'New category: "' + cat + '"?',
@@ -3326,6 +3419,7 @@ function openSettings(scope) {
   settingsSection(null);
   document.getElementById('hideHintsSwitch').checked = hintsHidden();
   document.getElementById('lightThemeSwitch').checked = currentTheme() === 'light';
+  document.getElementById('noaSwitch').checked = noaOn();
   document.getElementById('shareMsg').textContent = '';
   drawShareNumbers();
   const phone = document.getElementById('sharePhone');
@@ -3723,7 +3817,7 @@ function sentenceWords(sentence) {
   return String(sentence || '').toLowerCase().replace(/([^\d\s.,])(\d)/g, '$1 $2').replace(/(\d)([^\d\s.,%])/g, '$1 $2').replace(/[.,!?;:()\-،؟]/g, ' ').split(/\s+/).filter(Boolean);
 }
 // One word without its plural / feminine ending, to match "מתנה" with "מתנות", "צעצוע" with "צעצועים".
-function singular(w) { return String(w || '').replace(/(ות|ים)$/, '').replace(/[הת]$/, ''); }
+function singular(w) { return String(w || '').replace(/(ות|ים|ימ)$/, '').replace(/[הת]$/, ''); }
 // Item names with a number in them ("כביש 6"): in what was said, that number is marked so it is not read as
 // the amount ("40 שקל כביש 6" -> 40, כביש 6). The mark is a circled digit, which is never counted as a number.
 function digitMark(d) { return String.fromCharCode(d === '0' ? 0x24EA : 0x2460 + Number(d) - 1); }
@@ -5879,9 +5973,15 @@ function findCard(sentence, itemMatch) {
 // scope ('personal' / 'business'): the item(s) found are learned into that list. A card means 'business'.
 function spendNote(sentence, item, card, scope) {
   if (item) return item;
+  const sc = scope || (card ? 'business' : '');
   const segs = segmentWords(contentWords(sentence, card)).filter(sg => sg.length);
-  const texts = segs.map(segText);
-  learnItems(texts, scope || (card ? 'business' : ''));
+  // a name very close to an item of this section is that item ("צבעי" = "צבע"): written as the item, no question
+  const texts = segs.map(segText).map(tx => {
+    const near = closeItemName(tx, sc);
+    if (near && near !== tx) setTimeout(() => fileEntriesUnder(near), 0); // (the entry is saved a moment later)
+    return near || tx;
+  });
+  learnItems(texts, sc);
   return texts.join(', ') || unmarkSizes(spendNoteRaw(sentence, item, card));
 }
 function spendNoteRaw(sentence, item, card) {
@@ -5998,12 +6098,62 @@ function toHebrewLetters(text) {
   });
 }
 
+// ===== Very close names: "חומרי" is "חומרים" =====
+// When what was heard is one letter away from a name that is already in the list (two letters for long names), or
+// the same word with another ending (חומר / חומרים / חומרי), or with ב / ל / ה / ו in front, it is that name: no
+// "קטגוריה חדשה?" / "פריט חדש?" question. Only when exactly one name is that close; otherwise ''.
+function singularKey(k) { return k.replace(/(ות|ימ|י)$/, '').replace(/[הת]$/, ''); }
+function closeName(heard, names) {
+  const h = normKey(heard);
+  if (!h || !names || !names.length) return '';
+  const exact = names.find(n => normKey(n) === h);
+  if (exact) return exact;
+  const forms = [h];
+  const pre = h.match(/^(ו?[בלה]|ו)(?=.{3,})/);
+  if (pre) forms.push(h.slice(pre[0].length));
+  let best = '', bestD = 9, tie = false;
+  names.forEach(n => {
+    const k = normKey(n);
+    if (!k) return;
+    let d = 9;
+    forms.forEach(f => {
+      if (f === k) { d = 0; return; }
+      const sk = singularKey(k);
+      if (sk.length >= 3 && singularKey(f) === sk) { d = Math.min(d, 0.5); return; }
+      const L = Math.max(f.length, k.length), lim = L >= 8 ? 2 : (L >= 4 ? 1 : 0);
+      if (lim && Math.abs(f.length - k.length) <= lim) { const e = editDistance(f, k); if (e <= lim) d = Math.min(d, e); }
+    });
+    if (d < bestD) { best = n; bestD = d; tie = false; }
+    else if (d === bestD && d < 9 && normKey(best) !== k) tie = true;
+  });
+  return bestD < 9 && !tie ? best : '';
+}
+// The category of this section (only) that an answer names, when it is very close to one ("לחומרי" -> "חומרים").
+function closeCatIn(answer, itemName, scope) {
+  const cats = getCats(scope);
+  if (!cats.length) return '';
+  const said = catInAnswer(answer, itemName, null, scope);
+  if (!said) return '';
+  const whole = closeName(said, cats);
+  if (whole) return whole;
+  const words = said.split(/\s+/).filter(w => normKey(w).length >= 3);
+  if (words.length < 2) return '';
+  const hits = words.map(w => closeName(w, cats)).filter(Boolean);
+  return hits.length && hits.every(x => x === hits[0]) ? hits[0] : '';
+}
+// An item of this section (only) that is very close to what was heard, or ''.
+function closeItemName(text, scope) {
+  const n = cleanName(text);
+  if (!n || !scope || n.split(/\s+/).length > 4) return '';
+  return closeName(n, getItems(scope).map(x => x.name));
+}
+
 // ===== New items: which category? =====
 // Every new item that a spoken entry adds to the items list waits here; when the mic's work is done (and no window
 // is open) the app asks "X זה פריט חדש. באיזו קטגוריה?" and opens the mic. A chosen category is saved with the
 // item (and the entry that was just saved goes into it too); "דלג" leaves it as it was said, with no category.
 const pendingNewItems = [];
-function queueNewItem(name, scope) { if (!pendingNewItems.some(x => normKey(x.name) === normKey(name))) pendingNewItems.push({ name: name, scope: scope, before: voiceBefore }); }
+function queueNewItem(name, scope) { if (!pendingNewItems.some(x => x.scope === scope && normKey(x.name) === normKey(name))) pendingNewItems.push({ name: name, scope: scope, before: voiceBefore }); }
 let askNewTimer = null;
 function askPendingItems(msg, tries) {
   clearTimeout(askNewTimer);
@@ -6053,16 +6203,20 @@ function askNewItemsAloud(items, scope, msg, done, onCancel) {
     ], cancel, 'yesNoHint', true, 'newCat');
   };
   const askCat = name => {
-    const cats = getCats(scope);
+    const cats = getCats(scope); // only the categories of this section (the customers' / אישי), never both
     const best = a => cats.slice().sort((x, y) => y.length - x.length).find(c => catInAnswer(a, name, [c])) || '';
     const skip = a => /(דלג|תדלג|לדלג|בלי קטגוריה|ללא קטגוריה|^בלי$|^ללא$|skip|no category|none)/i.test(String(a || '').trim());
     const no = a => skip(a) || saysCancel(a);
+    const near = a => no(a) || best(a) ? '' : closeCatIn(a, name, scope);
     const options = [sayCancel, { label: t.skipBtn, cls: 'pickBusiness skipBtn', match: a => skip(a) && !saysCancel(a), pick: () => next() }];
     cats.forEach(c => options.push({ label: c, match: a => !no(a) && best(a) === c, pick: () => put(name, c) }));
+    // very close to a category that is there ("חומרי" = "חומרים"): that one, no question
+    options.push({ label: '', hidden: true, match: a => !!near(a), pick: said => put(name, near(said)) });
     // a category that is not in the list: "קטגוריה חדשה?"
-    options.push({ label: '', hidden: true, match: a => !no(a) && !best(a) && !!catInAnswer(a, name, null), pick: said => {
-      const cat = catInAnswer(said, name, null);
-      if (getCats(scope).some(c => normKey(c) === normKey(cat))) put(name, cat);
+    options.push({ label: '', hidden: true, loose: true, match: a => !no(a) && !best(a) && !near(a) && !!catInAnswer(a, name, null, scope), pick: said => {
+      const cat = catInAnswer(said, name, null, scope);
+      const real = closeName(cat, getCats(scope));
+      if (real) put(name, real);
       else askNewCat(name, cat);
     } });
     showPick(t.whichCatAloud(name), options, cancel, 'catSayHint', false, 'whichCat');
@@ -6160,7 +6314,7 @@ function teachItems(text, scope) {
   if (linked && scope) {
     // the category (made if new) and its items, each put inside it - no question asked
     const list = getCats(scope);
-    const real = list.find(c => normKey(c) === normKey(linked.cat)) || linked.cat;
+    const real = closeName(linked.cat, list) || linked.cat;
     if (list.indexOf(real) < 0) { list.push(real); saveCats(list, scope); }
     learnItems(linked.items, scope);
     const its = getItems(scope);
@@ -6179,7 +6333,7 @@ function teachItems(text, scope) {
   teachItems.lastLinked = '';
   const taught = parseTaught(text);
   const cats = taught.filter(x => x.kind === 'cat').map(x => x.name);
-  if (cats.length && scope) { const list = getCats(scope); cats.forEach(c => { if (!list.some(x => normKey(x) === normKey(c))) list.push(c); }); saveCats(list, scope); }
+  if (cats.length && scope) { const list = getCats(scope); cats.forEach(c => { if (!closeName(c, list)) list.push(c); }); saveCats(list, scope); }
   const items = taught.filter(x => x.kind === 'item').map(x => x.name);
   learnItems(items, scope);
   items.forEach(it => { const w = markSizes(it).split(/\s+/).filter(Boolean); w.forEach((x, j) => { if (j) learnSplit(w[j - 1], x, false); }); }); // its words stay together
@@ -6198,7 +6352,7 @@ function askItemCategories(items, scope, msg, done, onCancel) {
     const put = cat => {
       if (!cat) { next(); return; }
       const cats = getCats(scope);
-      const real = cats.find(c => normKey(c) === normKey(cat)) || cat;
+      const real = closeName(cat, cats) || cat;
       if (cats.indexOf(real) < 0) { cats.push(real); saveCats(cats, scope); }
       const list = getItems(scope), it = list.find(x => normKey(x.name) === normKey(name));
       if (it) { it.cat = real; saveItems(list, scope); }
@@ -6212,9 +6366,12 @@ function askItemCategories(items, scope, msg, done, onCancel) {
     const best = a => cats.slice().sort((x, y) => y.length - x.length).find(c => catInAnswer(a, name, [c])) || '';
     const skip = a => /(דלג|תדלג|לדלג|בלי קטגוריה|ללא קטגוריה|^בלי$|^ללא$|skip|no category|none)/i.test(String(a || '').trim());
     const no = a => skip(a) || saysCancel(a); // "ביטול" is never a category name
+    const near = a => no(a) || best(a) ? '' : closeCatIn(a, name, scope);
     const options = cats.map(c => ({ label: c, match: a => !no(a) && best(a) === c, pick: () => put(c) }));
+    // very close to a category that is there ("חומרי" = "חומרים"): that one
+    options.push({ label: '', hidden: true, match: a => !!near(a), pick: said => put(near(said)) });
     // any other answer: the words left (after the item's name and "ב / ל / בתוך / בקטגוריה") are the category
-    options.push({ label: '', hidden: true, match: a => !no(a) && !best(a) && !!catInAnswer(a, name, null), pick: said => put(catInAnswer(said, name, null)) });
+    options.push({ label: '', hidden: true, loose: true, match: a => !no(a) && !best(a) && !near(a) && !!catInAnswer(a, name, null, scope), pick: said => put(catInAnswer(said, name, null, scope)) });
     options.unshift({ label: t.skipBtn, cls: 'pickBusiness skipBtn', match: a => skip(a) && !saysCancel(a), pick: () => next() });
     showPick(t.whichCat(name), options, () => { if (onCancel) onCancel(); }, 'catSayHint');
   };
@@ -6232,7 +6389,7 @@ function fileEntriesUnder(name) {
   if (booted) { renderHome(); renderSummaries(); renderBusiness(); if (currentId) render(); }
 }
 // The category said in an answer about an item ("לחם באוכל" -> "אוכל"). cats: the ones to look for (null: any words).
-function catInAnswer(answer, itemName, cats) {
+function catInAnswer(answer, itemName, cats, scope) {
   let words = String(answer || '').replace(/[,.،;:!?"]/g, ' ').split(/\s+/).filter(Boolean);
   const itemKey = normKey(itemName);
   words = words.filter(w => normKey(w) !== itemKey && !itemName.split(/\s+/).some(p => normKey(p) === normKey(w)));
@@ -6246,7 +6403,7 @@ function catInAnswer(answer, itemName, cats) {
     }
     return '';
   }
-  const known = getCats('personal').concat(getCats('business')).find(c => words.some(w => normKey(strip(w)) === normKey(c)));
+  const known = (scope ? getCats(scope) : getCats('personal').concat(getCats('business'))).find(c => words.some(w => normKey(strip(w)) === normKey(c)));
   if (known) return known;
   words[0] = strip(words[0]);
   return words.join(' ');
@@ -6332,7 +6489,7 @@ function learnItems(names, scope) {
     const words = n.split(/\s+/).filter(Boolean);
     if (!n || words.length > 4 || n.length < 2 || isNumberWord(n) || /^\d+$/.test(n)) return;
     if (boxes.some((b, i) => normKey(boxLabel(b, i)) === normKey(n))) return; // a card's name is not an item
-    if (getItems('personal').concat(getItems('business')).some(x => normKey(x.name) === normKey(n))) return;
+    if (list.some(x => normKey(x.name) === normKey(n)) || closeItemName(n, scope)) return; // (its own section's list only)
     list.push({ name: n, cat: '' });
     queueNewItem(n, scope); // asked which category, once the mic's work is done
     changed = true;
@@ -7409,8 +7566,11 @@ function showPick(message, options, onCancel, hintKey, yesNo, say) {
   const canListen = !!(SR || dictation);
   micBtn.style.display = canListen ? '' : 'none';
   micMsg.textContent = canListen ? hint(hintKey || 'pickSayHint') : '';
+  // (an answer that fits stops the mic at once; "any other words" options don't count for that)
+  const sure = options.filter(o => !o.loose);
   const answers = listenForAnswer(micBtn, micMsg, () => !done && id === pickOpenId && ov.classList.contains('show'), (text, again) =>
-    actOnAnswer(text, options, micMsg, (o, said) => { close(); o.pick(said); }, () => { close(); if (onCancel) onCancel(); }, again));
+    actOnAnswer(text, options, micMsg, (o, said) => { close(); o.pick(said); }, () => { close(); if (onCancel) onCancel(); }, again),
+    text => !!pickAnswer(text, sure) || saysCancel(text));
   micBtn.onclick = answers.tap;
   ov.classList.add('show');
   // Open the microphone by itself (a moment later, so the microphone that was just used has fully stopped).
@@ -7960,14 +8120,19 @@ async function voicePrint(samples, onProgress) {
   const idx = speechFrames(energy);
   const speech = idx.length * 0.01;
   if (idx.length < 50) return { emb: null, speech: speech };
-  const use = idx.length > 1500 ? idx.slice(0, 1500) : idx; // up to 15 seconds
+  await aiSession(VOICE_MODEL_URL, onProgress);
+  const e = await voiceEmbed(feats, idx.length > 1500 ? idx.slice(0, 1500) : idx); // up to 15 seconds
+  return { emb: e, speech: speech, frames: frames };
+}
+// The fingerprint of some of the 10 ms frames (use: their numbers).
+async function voiceEmbed(feats, use) {
   const T = use.length, B = FB.BINS;
   const sel = new Float32Array(T * B);
   const mean = new Float32Array(B);
   use.forEach((f, t) => { for (let b = 0; b < B; b++) { const v = feats[f * B + b]; sel[t * B + b] = v; mean[b] += v; } });
   for (let b = 0; b < B; b++) mean[b] /= T;
   for (let t = 0; t < T; t++) for (let b = 0; b < B; b++) sel[t * B + b] -= mean[b];
-  const sess = await aiSession(VOICE_MODEL_URL, onProgress);
+  const sess = await aiSession(VOICE_MODEL_URL);
   const input = new ort.Tensor('float32', sel, [1, T, B]);
   const res = await sess.run({ [sess.inputNames[0]]: input });
   const e = Float32Array.from(res[sess.outputNames[0]].data);
@@ -7975,7 +8140,7 @@ async function voicePrint(samples, onProgress) {
   for (let i = 0; i < e.length; i++) n += e[i] * e[i];
   n = Math.sqrt(n) || 1;
   for (let i = 0; i < e.length; i++) e[i] /= n;
-  return { emb: e, speech: speech, frames: frames };
+  return e;
 }
 function voiceSame(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
 
@@ -7983,10 +8148,23 @@ function voiceSame(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[
 // Her voice was made once for each question (with her model) and is kept here as small sound clips, so she
 // speaks at once, with no download and no internet. They are played by one audio player: an iPhone plays sound
 // only after a tap, and keeps the ring/silent switch from muting a player (it does mute the Web Audio sound).
+// Her sentences, with nikud (and the stress mark U+05AB where the stress is not on the last syllable, and U+05BD on
+// a spoken shva), so she says them right: "פַּרִיט" = parit (not "prit"). Her sounds were made from these with
+// phonikud (nikud -> sounds) and her model; NOA_PHONES is what she was given.
+const NOA_TEXT = {
+  newItem: 'פַּרִיט חָדָשׁ?',
+  whichCat: 'לְֽאֵ֫יזוֹ קָטֵגֹ֫ורְיָה?',
+  newCat: 'קָטֵגֹ֫ורְיָה חֲדָשָׁה?'
+};
+const NOA_PHONES = {
+  newItem: 'paʁˈit χadˈaʃ?',
+  whichCat: 'leʔˈejzo kateɡˈoʁja?',
+  newCat: 'kateɡˈoʁja χadaʃˈa?'
+};
 const NOA_CLIPS = {
-  newItem: 'data:audio/mpeg;base64,//NQxAAAAANIAAAAAExBTUUDAAkIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/zUsQAAAADSAAAAABMQU1FAwAJCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NSxAAAAANIAAAAAExBTUUDAAkIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/81DEAAAAA0gAAAAATEFNRQMACQgABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NSxAAAAANIAUAAAExBTUUDAAkIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/81LEABzbAmWfkUADCKNOOPDYjEYjAYA6AB8C0vYuD4Lmak+xv+EAhhGKM34ULPlm/xc/Pst5/+EPhBBoshf/+DKRTwgo4OmGMv//6nmi54hh/Yds6pKqTP///+H8B+xgjpQufah3caHwNGSQEYqV//////////5yj5JRFouFkqmIIP/zUMQAHPP2bl/GGAEByS37/7/7XiQsUQpiq3Lpt0zLQn7/d9CtN1303IyhNxeqeVbM4yFD7b5aov9JenuivkaWsRUyz9BzI59vmWUjzU91il68+/PnxqZk/k6lOFw/yp2LTKSnIrunMv/7cssu98v70qWWTEua8waIn+eGhIOWaTD/81LEAB1b8nG/TBgAAvMRv+3224pWqjBROdNaX1t+aUve/3vrCwW7u/+7u55hxZOl64t++XnLY7Y0s6R+f29vN/7wtEN7OE8qJL/X/9nvrCzzPrux93zf30JiKOuUPfvn8cqht7v/ohrIfnmVac/034X9P2K5x6kNbuk0eu9MNJqEYP/zUMQAHQRimAGPaAGn+W9b1j0jiF6+H4saWZ0DWXxGAqgXBtZ0eYygugLAucgnqy4JgFwBX/24Xsc5RJMl//8YBE3GEGEJQ2///HoSg53kmPc3NP///9aZogykGUgz/////+n1vTdBqDf//////0C4aG6dNN1l83NEPUgh//+bj0z/81LEAByzRrRfj1AAAAkRZUkkkjEYYX8kaAblV7Fyac6n0f/CEQku7JhKC+EChARk7TSAnY5Zy5ppUic2i5h6tOOH04fGojof2W+LJpCIkLkfFyEiaml/6PHxxxw+0o81Nf/q//N2mm850MIiL/av///ITSFzHUhHpw+PA0jaWTEFNP/zUsQAHXPW7b/LKAOIGEOVyzDfs/koEcfTvI9AYr+CcTzV3sZOourj3ZTpzq7UExc7bC7tr9TnSgkBA4umuje5CN9XyEIQTKLnOdGdnIVxEPgclf//////t/9X7d5iRMergcBzCgQDoHE3BDmY49lQzHdIoiOS1Fd89GZUcQdO4t8A//NQxAAcI08CXlGEt6iiEy5G477sOVxkJzaoGYXi80hGf0TCP/JEo2HetAAkL2YIFk6jbbL1r63Y7qcMDMBixZ0p/f//97FMMHd1nucgph0o3////29Sf/oT6fPU6qCEKJOOLACgYcgUIUWPHDr89V59PBLOcnKc/HTRxlXExBTUUP/zUsQAHSwW4tZoityAAAQxANnu42qS1hWlDVH0AsRLCirUkUOUKGDvzOxLIYCOL5gwMEItSEEVmMIsVgwUDVmR2/p/r/9lQykOw0Pq0TIIh87uev/////0/RX9UO/WRiHK0QYfAUcQOCjuZ0FHe7oultk87kdrzkMq2qhkzy9yDjJg//NQxAAcQ9buXlHFqqAAzJIiorHIKE6EIa/IQKooduMgV5qHCuA18VgbS3lwbSZVJUUejVDprkQzJOhwii2x4gQlBTtN/zTiTXpVE+30fXUajVjSgaYFoWejqb/////6P+/6etG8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',
-  whichCat: 'data:audio/mpeg;base64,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',
-  newCat: 'data:audio/mpeg;base64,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'
+  newItem: 'data:audio/mpeg;base64,//NQxAANUEJcHAmGAC1J30kDpkCfRHhBxcgUcCAJjz4gh8o6GdOz3k5zf+IPD/95P/k8//s+9Zzl/BDW//LnyfRl0xBTUUDAAkIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/zUsQAHJIunl4YR0EilCEgO3XXblAbmYkDF10J0QthDjpuaITmm/uyO8J4+RjYP93hITnk7+leF6HxLCp14hPlpvE3ZHP0/30JzRNM4TxKlDmIj5n/m88xpG205/Gv/ubREsyZgZb47WaRJn5+fgHDN+P0OInkR8YiPkinuWwTEFNA//NSxAAc+/a1XhlHAb55E5NfyQPgB26w6rYNk3mVFB4tHe0gAQTWGSNzCkO69MIhWSxSM7f+n1zP8i0Kf/xEMoERcEIDACn/+ff75SIiXumfR8z6eXJH58b9EyKXPLc508vtXb875KzKQY2g2LXbY/Ka0kmUT8lJjIvkUzegilm4mIL/81DEABvbxsDWMIcakDdTklzMPOAE1mA6cWz02PUPuIucWjVMrMMhrmVU6PL6oZ96Oz5H0BqVkQ3rt/Kd7kdzGRWT/X/lvQ1EK1zPh7FFJqoJjuolS7//+sNbz8qrNfynsa4NqdtJCJikOQV/MvL1LjuPw88MKobal4pDaYgpqKAA//NSxAAb+2rcPmpKPwtuOAb+FYSuakfMooiMeZkmFEKyqiBNbEaMpfI20FwhlkQlzrQpz6I3RehOgohCFB0FKsexFPQ7ZzNjFQhCDRetP9UIRhMw9bjj+X/////////+SIMcUKHFBDw+EARGcaL1d/7jtmnu+xneRUob5lSYgpqKAAD/81LEAB0TVsy2ekS+EhZ5zV1i4Jt1+UCNxHXAKllrzfBF3TBKUrEAlVZoq64EYDjvXJ2fSlb4K177X9Z/7v+9jkECjVFDD/c7zr7N16GBhQMEDZBBHk+ksg7MAzWT/+//7/7f///7XqUtRYkrMCDGDBRQNC/+Cljyz1iqhOeAYoWTAP/zUMQAG+v25ZZRUV8CBovvn3/UFxsSgvyYqFQC7U3lRrsDcWdRgNuQvlRNOmC1xIW5efr0FWRRAyRB229dTPkM6oUVMgTFbkNq7510HNVH/////26e/X/f/7urquJIDVjBoYDmyyHGNA4fdSxAyI0eb1/fifj5//5I3x7KYgpqKAD/81LEABwcBtBWaUd/lLmX5d1AbXyXF/JIH/nD+TSxsmoZkb82fMRTPpIEkbtJqDbdXpo7aDj0BmzNyNVjsxlPRb0fixHUqEqhHh0gpL7//25ray2Q9avdB6f///95DlQPgQs4IPdBZCTMbMi0t+QthnUI8UxDF2ZhAPuM9GmIKaigAP/zUMQAG8vm3FZ5hHuZEeft3/2WUamam8ZE1yshnRTie7Ri0QuvV+d3LnGe7uzEU50f//JBEgZy7+pnZTm0O7yk7Fnc4SIYOEICcgGHAzs8n//7P5K9HbSeyf/6o1vRGawIDNIDA0oclT2S0no1+t2s6BimK86qPw2sBfUmIKaigAD/81LEAB1LRtWewYqcTAJwARQb/n/8eWfLZdTXIWBoQJnSyCp/zJynbToyZxcZ2rH+Za95y4ezspA9Pc2Lv7GWoUQccWUi26Xos6udE/7okisU4m5kGnD6O7K////////9vT8hNj0cSERIOBjDxwfDgwTJZ1UD7S96gwVB8HxVp9sDAP/zUsQAHLP22lZqCryBgCFVAaxtz3h1HMU2WaAdwMRfWCFcySn7HGfKy97M1a6pfs13xcB0a+qlK7MLFlnnFCw2Er8nMt9HbX/5SDyTFQeS5lZP//////v1Kd9EO+xHWlqsIiIgAg4pREcHzvVl7fS/5n0MRpBAfuomQz0DiPiZMQU0//NQxAAcs8rKXpnKnKAAG7YAIJpYWm1ChQt4bTDGoI4oPqBch1A0hugEgy+acS8eF7Z1PUdLsqCoCQlvQ4Sg2yrYBh2VV6GEl03XMZP/VnzCRTCrB4PB4uhv////+X6fV/Vn3mXQVUzFQVGgRc4iLOiWvutEQq5V7HXqLGFs5mkxBP/zUsQAG7smxd4LxAmABEWGYP2jlTWNDvDlibw9JULMugCJ1KFG5grPFIZVXM5TL1I6JdswEKyzWZYUBb/qhtpvR/VFRXQxlNqoVnZ0cxip1R92dnv9NVRUVFQt2cpv5vVl3/VllSJWlUF4sd9/4GP65WhclF41v5sbc/SYgpqKAAAA//NQxAAcoT7CXhJGDYJdPZnb//rdg5ItTppZGYAhHBC03NCDxIlOE7x4l4VNzQngjcn0J3QkK6LZDRQ5hFDh4i5h48QPEGFhA+H+/+4gPgYb8sIMHyf///4I0mbzxB///9607+NEWiKf/zgST/qIjgTwH+9GXP/Vx4gf4aXSGcTEEP/zUsQAHPKiuZYYR6UMHAFvjJSsRIZK2Q6iMDy021INWISxrTOHlmQUVTFg8MgmBTbvDU6m92jRa2sP3MBTpCJJs2GKGJiJL3FFKNVofl2q0oZl+xe2SNDUmpcQpBk6RE+rozvLnJ3F+WiZu3d927orn/zn8jaE6kyNCzWB1ay/8TEE//NSxAAdVA7aXkBGJAbG7Ei9rNbtlgvcuzWLuEoOjGxfFJMQXSI/auTsgQoAEdPThe8Ku5nmZ+8/epBOncikyJzhv6FC4iE9PzwhJ8ckkL+5zNz8//T61NEskaJ0+Pf0+Uj8jsf9A9aM38zmRrT3mj7dZiIifScLLyJDQbnnli9sIkD/81DEABs6+uJeQEWICet/YE9j0k2JQkcQPqEIuaolpZh7JzFRY9meefTNlJSmqTL/6qqV6tSTK6/RqJWWMxHVzRtvjnmmkAZtkxwNSGWuuquToid+nRUNIa7bSUHURPU67/BOlYsp7z+hQtzrECtUUMHisIrNKnjoMJiCmooGABIQ//NSxAAcdALaXnmGAAnLLCBe2onLiCQ3AXHIyDUopCqz/5ERGne+cWCmF9zNihNpNhcOnSmTF//9/+LuRl5zTjfX8ikjHnvz026zXb9/M5J//908yW53pGcHJx4uilw/M+8TPONeQqKIihMnafD/OMWm39KP+JKk2T6fy0YokTEFNRT/81LEABxj/tR+MMUdLgE8z8l/EE9BwvY7YT3vpiHe2CJT1QIdazr/OHsq6F4ZrlF+MWZXjMf//984aswzotJj2zXP6sZYzMfq2BN+hs1jMKNT5F///MZRNlKWWpQpjG/VvLMX/6lahizGM9vWuGLoarTOxnYrGLNR+UolkFBUxBTUUP/zUMQAGntS9X5Ajc6MA6jjv26rGE5QWssgV7gOAFHqCDG/GLoKGPSQkTkKLkc0/CJ//xVPDu6Tcze76F2W5hdluyRSI+/zcN5GVkEVc78cAKHFFFut+6//f6yt1ZP////a+p1zLp4ZC8CCDpl1POfuvJRZnSvcmIKaigYAEhAACAD/81LEABujPu12UYUSCBh18Gv8MZIiC0mFAIEQpziUM23HpLUi7XP71VHnCUfbLRaFm0ztv/3/H9buTNwbCQqZakDsZzeisltlZSmDjOFcg4VLOpCmVmLl//////py9UdbtyourWYzmQtRJQwoNKeCv+qZhJQhOZV5YOEExBTUUAAAAP/zUMQAHNsuuBbBhL+nprRr8GZg1jZ7NCwOT2a65UqERo1rKTsxJ201yOWxLc05KcBjwnDUtlFqrf2r18p3lq9POfTUe5FE6NlBU0r5S9P6gJyGOAsaVWcBIBHEmuqG/+q7Kxn6KrarUrJ03p5vd3SXVjOpWDCmlNl52FuEFPs/qYD/81LEABxjCrz/UkACEL+W7/7BBBMSMH4OxiPKTqLBqcdi6i9KfUlVOdcz3NQ2FbaUW91mPv/9eI1b13U+XS6i+ojXjr+6j5JJHqHTOrNY0eoqcOi6GzLQ92yE6XXco0VoiKlzdOkQkzvS+9/Ev9/9aa73wvJLhQUNOcLKrjakxBTUUP/zUsQAHPvmtAGYOAB4AQNTpG59hGWGZRTQ+xdfdJu3SILx9NxwwVDYa8mjASLiXoY58Sy54WGv3YbnwLFI8S/nnzz3mOSUfJG/89571dmQ1kNNQ3//tmNMMmWZWVzTc3///MaYxjW+qOac46cOz26///9tszbM/3Y1TDUHWa0JUJiC//NQxAAca1bs/8coAxC8bcl935UEnxOdhcTEooDGha6iUa4gEgVlCY/GjDZ2Rho8ehhXI3fp1dKGRUDosZj+2r839fOuJnGRYczRQUeLnzrk6c+YiM4zqqXTlWpUv/7N/7e1hocNQPsjhNkUUXJLcb8zxXlLNiifI1/CbyeaqmIKaP/zUsQAHIvq3Z5ZT3oDAGUlHPbvgih4ryp8ok24cLh97UN3eQvvEe/WL/KTnyebtFh7sgZ5tb1blykWhjtCQMLSinAV6kPltj+nGEwrQaOLlyhS0Y/bn5dGWqAy+rt39v6dfT+bqV46GWY0SnU1DlNExtCvme2jfne3S0qNuucmIKaA//NQxAAcM3bSFmiTegBADc/PLtaAE6eeNJ4ujQLJWIbScOdqF9lR6EPOEPWUEKzRVAaUzY0YhqdAlV1EvUxKGJ30H69D6P2/qQk4hoby8z5r5iNMRrHejwQEVHiqvsl9elm///9et009K5iXMPn2fROe/Op/wZ69012TuthZMQU1FP/zUsQAHFtq3j45TXoAUgWa3LvN+UAP4mPEpBUMY8X1ItUBK48M5w2ohIx48t1Hg4uaA1zECIZS798gk2IhzKO6e/fp3aPCQdOOQbyrlbMaWzmUKEw84kAYgKKKnIZQ65HRb5P//////9Od7Gkh7AE0jYg82Otls/fHWdK8damIKaig//NSxAAaw17NnmoE0gKG5Scl+21FYTZeXyFqE5akSzZJNJQuFi0OCI2snaVNvgWnVRFf7//X27sYrDGa//69HWRDGFDiXd9/6+Zzohgh0dQuQzlCsBIRlQyp0bZlX/16e/t+hrmHZDM7mFOjlGS02dq2TJZH05AVTEFNRQMACQgABAD/81DEABzEEtm+aMRWA9clUsk1v/QBY8xHKBxJdWlVGJxDOiiSN1Zd+VNUcUoIlaHqfOd3ElRUChx1iz1/20I3OghSqEIQjH3+8hGOOHDqtGRibEqv/yEn8+jOnnfoxOl/oRT6qQo5DTkUPndJBDVsdXd0dmLa5KK5H0Y+2qowN0xB//NSxAAbabK5tkDMvEP4pWSCAUqLKB4Rp+H3HuQ8HGb1Wgorefl5/vPuPRTWEespfq5mHdKYkWliaf38QhfaOamZKI5USsEQQNaKQwgJBgHw4Fjon/0xziYwECjgfPzQWyZy900aHmigLmjQfIFxxO/JgRRknr1iF5liYgpqKBgASED/81DEAB0DvtsWGIb0l7uFx2kuTjd4iiKvrbRYAQXTQ0XrbpZ+V2a39Tg5RaPf99mchKRQzulf/EsphwoeDjKihkDMDtpz7/6qzTQKZSJO5dKnl+uRfnUhzMEeWuT7c69KkrQmJXTLfM1px2EGS/DN4Zlsf+f/khkgqhttMT3BthRM//NSxAAdI77XFhhHKWfEZqiJTIonfdDPZP66xrjMCbMxXATt9kI1uWMzMDCL//siHcKOApH5976K9UDCMGMycCLStWI//+pByR7JCqS32bpf/n//+WfpctHYChEUzTDsakC2zImM+4Yc2BUtdU6zBiqGDIqX5d+mYkZl+/K82hNnpMD/81LEABvrVtMWGIc8aJtZqYpcCbd6k4E1haMREjiKCOHpQp61jquSkx+hzqIgwcp9P76KjqYAuv9kQhwOMKOwdj7FUGp8tttHVW0Wyf9VXs2i/ZiKhXd01DQhXnNHIEYpzsQ8M+rTotUDCke6kcDVZ4eAhYlsVEVjH9NgumIKaigAAP/zUMQAHLu+yxYoReVVuDeHiBkJtTs7u0SPQTIlWHuh78Scpykej2V/9VYawod/+VXc5QOgrXf9DoQWBwwxzIRaIIjkellISq1sjkG2YQMNHwk01Dbdzwx8Top2IKchp3ZkLlqpGM7OhnVDiSyXs999Yqqen2QkMO+Ra/8WlUvMmIL/81LEABxbIscWGUacWoVkiHgsCjU6KIDCa5f1hB0ibVY8FQirdnuR6/QhTEOgdWi/ujOgqEgQgQEHdb/PxhWGIMgeqU0pRnp/XpT+94XCJClsWXzYlLP5//lzLKVVb772Qzqthun85ec4RiRcGIsSD7jp+y/gRQjGoZTDyl3JiCmooP/zUsQAHOu2vxYZRzxXh0eHhygKN3lAcEuvClqsw3ClIkFXBUFqdhat3M4moKHWZyp/8QEhosGSI7Ls/UTMLigCioiVTMvcSvLff77Kh0lR5X0Xnujpt9nZ4iROiGZyeCpn6myuetQpwv9aoIdvP6xNr2eNS/I/56oompFW001LUmII//NQxAAc+0rSXjCK95tZfrFAlJJdHHD4qdU/bZfbyoldvLJMKdvt9Kj3DgSmnZUN/6lMQYKi2anirB4PsEiijmRSowdIYxTG6U7flvepUMYyqxd3IzXo9/3zILPMJKU6vqiLV1eZWM9Wm2KMMJcuHhoopd/vp/+mqffgxi36fqaEmP/zUsQAHLsmmlYZhyAtOb3QIHZd5gAW/xMyCgFRV9eQKhnB3rYJDh96O449ACBoZER//2eYIUEFUCa5Ks7V6TBQGgjzueTAIg0aHaX977Wa6m1z41OlV1Jljf7U9elqp/SakDHLIrFpsTL1aKUqAkJVBIVYNKRvck7TzuwAAXbSmIKa//NQxAAaMxJ5HkGHJGG4ggTdrRVgiNFriIXZmU1erh1WjpUSHqVr+qzPvCx0hKjZNRZtn/P2wpeUEghQOLVkZjLqrxj/ueFAB6GatS/+/KsY/Y+eWZIbkX6xu81h5fVOqqH62HeeqqX81q6nhjyp6hL1Cy3cVTEFNRQMACQgABAAAP/zUsQAGRoiTBR5hlyR9ADoEGOYotvmWnThMlfJc7P9/Oy5db927Pn9W28FRlSxnibH/K1msBsdjZQzup0HpIJrG0bUejRKCMOBQs5nDNT75cIwZrjEKIBLJJQqWFgAxOhvma6VV3tFurdsStf+V36NCYgpqKBgASEAAIAAAAAAAAAA//NSxAAaEnpIFHpGDBqkAWwGGAfCMoDA2bRVM04vVEFHDQQ+FDRDcupvwkpu2bmSflynhyWv4KtTNlMS5YO0qR6QSR67KObf7WmzxuGyU7Mic/w0p5qYQfy+fUsvcgGsLbRD2+PNLFWOnmsa0r8gnejFV2V7UxBTUUDAAkIAAQAAAAD/81DEABk4yiQAe8wEAUg9gqTxVpdh/Q1aAlkSkiJFGsLI4SSqpcok8ybOGkSMEgpIsFS1yKJYGoiHCVQlOh0qJYdiZGIi2kNnce8rIqPBq/GHjq/IktZZBUS5XkZ4FZFt7lan5VT/CgVdkuddkairmdaYgpqKBgASEAAIAAAAAAAA',
+  whichCat: 'data:audio/mpeg;base64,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',
+  newCat: 'data:audio/mpeg;base64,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'
 };
 const NOA_SILENT = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
 let noaEl = null, noaUnlocked = false, noaPlaying = null;
@@ -8003,10 +8181,13 @@ function noaUnlock() {
     else noaUnlocked = true;
   } catch (e) { /* ignore */ }
 }
-// Says one question; resolves when she has finished (or could not speak).
+// Settings: Noa on / off (on this phone). Off: she says nothing anywhere; the questions and buttons still show.
+function noaOn() { try { return localStorage.getItem('mt_noa') !== 'off'; } catch (e) { return true; } }
+function setNoaOn(on) { try { localStorage.setItem('mt_noa', on ? 'on' : 'off'); } catch (e) { /* ignore */ } if (!on) noaStop(); }
+// Says one question; resolves when she has finished (or could not speak, or is turned off).
 function noaSay(key) {
   const clip = NOA_CLIPS[key];
-  if (!clip) return Promise.resolve();
+  if (!clip || !noaOn()) return Promise.resolve();
   noaStop();
   if (!noaEl) { noaEl = new Audio(); noaEl.setAttribute('playsinline', ''); }
   return new Promise(res => {
@@ -8038,38 +8219,81 @@ function noaStop() {
 
 // ===== Learning his voice =====
 // The bar on the first page (אישי בלבד): each press records a few seconds of him talking, the AI makes a voice
-// "fingerprint" from it, and the fingerprints are averaged into his voice profile. 30 seconds of speech = 100%.
+// "fingerprint" from it, and the fingerprints are averaged into his voice profile. The bar goes in levels:
+// level 1 = 30 seconds of his speech (then the filter starts), level 2 = 60 seconds more, level 3 = 90 more, and so
+// on; at each new level the bar starts again from 0. After level 1 it goes on learning by itself every time the mic
+// hears him (no press needed, also when the bar is hidden), so the level keeps going up.
 // The profile is kept only on this phone (not in backups or shared data), so another phone learns its own owner.
 const VOICE_FULL_SEC = 30;
 function voiceProfile() {
   try { const p = JSON.parse(localStorage.getItem('mt_voice_profile') || 'null'); return p && Array.isArray(p.emb) && p.emb.length ? p : null; }
   catch (e) { return null; }
 }
-function voicePercent() { const p = voiceProfile(); return p ? Math.min(100, Math.floor(p.sec / VOICE_FULL_SEC * 100)) : 0; }
-// weightCap: how much one recording may change the profile (the everyday learning moves it only a little)
+function saveVoiceProfile(p) { try { localStorage.setItem('mt_voice_profile', JSON.stringify(p)); } catch (e) { /* ignore */ } }
+// Level 1 is done: his voice is known (the filter works from now on).
+function voiceReady() { const p = voiceProfile(); return !!p && p.sec >= VOICE_FULL_SEC; }
+// The level and how full its bar is: { level: 1, 2, 3..., pct: 0-99 }
+function voiceLevel(sec) {
+  if (sec === undefined) { const p = voiceProfile(); sec = p ? p.sec : 0; }
+  let left = sec, level = 1, need = VOICE_FULL_SEC;
+  while (left >= need) { left -= need; level++; need += VOICE_FULL_SEC; }
+  return { level: level, pct: Math.min(99, Math.floor(left / need * 100)) };
+}
+// How alike a fingerprint is to his voice (-1..1): the closest of his profile and its "sides" (made by the deeper
+// learning: how his voice sounds louder, softer, nearer, further).
+function voiceScore(emb, p) {
+  let s = voiceSame(emb, p.emb);
+  (p.protos || []).forEach(q => { s = Math.max(s, voiceSame(emb, q) - 0.02); });
+  return s;
+}
+// From this score on it is his voice (the deeper learning sets his own line; short speech gets a little more room).
+function voiceLine(p, speech) { return (typeof p.thr === 'number' ? p.thr : 0.5) - (speech < 2 ? 0.08 : 0); }
+function mixEmb(a, b, w) {
+  const e = new Float32Array(b.length);
+  let n = 0;
+  for (let i = 0; i < e.length; i++) { e[i] = a ? a[i] * (1 - w) + b[i] * w : b[i]; n += e[i] * e[i]; }
+  n = Math.sqrt(n) || 1;
+  return Array.from(e, v => Math.round(v / n * 1e5) / 1e5);
+}
+// weightCap: how much one recording may change the profile (the everyday learning moves it only a little).
+// Every second of his speech counts for the level. Returns { up: a new level, level }.
 function addToProfile(emb, sec, weightCap) {
   const p = voiceProfile() || { v: 1, emb: null, sec: 0, n: 0 };
+  const before = voiceLevel(p.sec).level, wasReady = p.sec >= VOICE_FULL_SEC;
   const w = p.emb ? Math.min(weightCap || 1, sec / (p.sec + sec)) : 1;
-  const e = new Float32Array(emb.length);
-  let n = 0;
-  for (let i = 0; i < e.length; i++) { e[i] = p.emb ? p.emb[i] * (1 - w) + emb[i] * w : emb[i]; n += e[i] * e[i]; }
-  n = Math.sqrt(n) || 1;
-  p.emb = Array.from(e, v => Math.round(v / n * 1e5) / 1e5);
-  p.sec = Math.round((p.sec + (weightCap ? sec * 0.25 : sec)) * 100) / 100;
+  p.emb = mixEmb(p.emb, emb, w);
+  if (p.protos && p.protos.length) { // the closest "side" learns a little too
+    let k = 0, best = -2;
+    p.protos.forEach((q, i) => { const s = voiceSame(emb, q); if (s > best) { best = s; k = i; } });
+    p.protos[k] = mixEmb(p.protos[k], emb, Math.min(weightCap || 0.1, 0.1));
+  }
+  p.sec = Math.round((p.sec + sec) * 100) / 100;
   p.n++;
-  try { localStorage.setItem('mt_voice_profile', JSON.stringify(p)); } catch (e2) { /* ignore */ }
+  saveVoiceProfile(p);
+  const after = voiceLevel(p.sec).level;
+  if (after > before) voiceLevelChanged(after, !wasReady && p.sec >= VOICE_FULL_SEC);
+  else drawVoiceBar();
+  return { up: after > before, level: after };
+}
+// A new level (learned by itself): the bar starts again from 0, and the first page says so when it is open.
+function voiceLevelChanged(level, firstDone) {
+  drawVoiceBar();
+  if (voiceLearnBusy) return; // (a press on the bar says it itself)
+  const start = document.getElementById('startPage');
+  if (start && start.style.display !== 'none') document.getElementById('startMsg').textContent = firstDone ? T().voiceDone : T().voiceLevelUp(level);
 }
 function voiceBarHidden() { try { return localStorage.getItem('mt_voice_bar_hidden') === '1'; } catch (e) { return false; } }
 function setVoiceBarHidden(on) { try { localStorage.setItem('mt_voice_bar_hidden', on ? '1' : '0'); } catch (e) { /* ignore */ } drawVoiceBar(); }
-// text: what the bar says instead of "לומד את קולך X%" (while recording / downloading)
+// text: what the bar says instead of "רמה X · לומד את קולך Y%" (while recording / downloading)
 function drawVoiceBar(text) {
   const bar = document.getElementById('voiceLearnBar');
   if (!bar) return;
-  const pct = voicePercent();
-  document.getElementById('vlFill').style.width = pct + '%';
-  document.getElementById('vlText').textContent = text || T().voiceLearn(pct);
-  bar.classList.toggle('full', pct >= 100);
-  document.body.classList.toggle('voiceBarHidden', voiceBarHidden() && pct >= 100 && !text);
+  const lv = voiceLevel(), ready = voiceReady();
+  document.getElementById('vlFill').style.width = lv.pct + '%';
+  document.getElementById('vlText').textContent = text || T().voiceLearn(lv.pct, lv.level);
+  bar.classList.toggle('full', ready);
+  // hidden (Settings) only after level 1; the learning goes on all the same
+  document.body.classList.toggle('voiceBarHidden', voiceBarHidden() && ready && !text);
   const sw = document.getElementById('voiceBarSwitch');
   if (sw) sw.checked = voiceBarHidden();
 }
@@ -8099,11 +8323,12 @@ async function voiceLearnPress() {
       const r = await voicePrint(samples, p => drawVoiceBar(t.voiceDownloading(Math.round(p * 100))));
       const prof = voiceProfile();
       if (!r.emb || r.speech < 1.5) msg.textContent = t.voiceTooShort;
-      else if (prof && prof.n >= 2 && voiceSame(r.emb, prof.emb) < 0.3) msg.textContent = t.voiceNotYou;
+      else if (prof && prof.n >= 2 && voiceScore(r.emb, prof) < 0.3) msg.textContent = t.voiceNotYou;
       else {
-        addToProfile(r.emb, r.speech);
-        const pct = voicePercent();
-        msg.textContent = pct >= 100 ? t.voiceDone : t.voiceLearned(pct);
+        const wasReady = voiceReady();
+        const res = addToProfile(r.emb, r.speech);
+        const lv = voiceLevel();
+        msg.textContent = res.up ? (wasReady ? t.voiceLevelUp(lv.level) : t.voiceDone) : t.voiceLearned(lv.pct, lv.level);
       }
     } catch (e) { msg.textContent = navigator.onLine === false ? t.voiceNoNet : t.voiceAiErr; }
     voiceLearnBusy = false;
@@ -8121,14 +8346,155 @@ async function voiceLearnPress() {
   }, 200);
 }
 
-// ===== The filter: after his voice is learned (100%), only his voice is written =====
+// ===== Deeper learning of his voice (Settings) =====
+// For when the app mixed him up with someone else or did not know him. He talks about 20 seconds, and the AI learns
+// his voice in detail: a fingerprint for every 2.5 seconds of speech (instead of one for all of it); the pieces that
+// don't fit (noise, another voice in the background) are left out; his voice's "sides" (how it sounds louder, softer,
+// nearer, further) are kept apart; and his own line between "him" and "not him" is set from how alike his own pieces
+// are. When the voice saved before does not match him (it was mixed with someone else), it is built again from this.
+const DEEP_SEC = 20;
+let deepRec = null;
+function deepShow(text, pct, goText, cancelText, recording) {
+  document.getElementById('deepText').textContent = text;
+  document.getElementById('deepBar').style.display = pct === null ? 'none' : '';
+  document.getElementById('deepFill').style.width = (pct || 0) + '%';
+  const go = document.getElementById('deepGo'), cancel = document.getElementById('deepCancel');
+  go.textContent = goText || '';
+  go.hidden = !goText;
+  cancel.textContent = cancelText || '';
+  cancel.hidden = !cancelText;
+  document.querySelector('.deepDialog').classList.toggle('recording', !!recording);
+}
+function openDeepVoice() {
+  const t = T();
+  if (voiceLearnRec) voiceLearnRec.cancel();
+  if (activeRec) activeRec.cancel();
+  noaStop();
+  deepShow(t.deepIntro, null, t.deepStart, t.cancelBtn);
+  document.getElementById('deepGo').onclick = () => { if (deepRec) deepRec.finish(); else deepStart(); };
+  document.getElementById('deepCancel').onclick = closeDeepVoice;
+  document.getElementById('deepOverlay').classList.add('show');
+}
+function closeDeepVoice() {
+  if (deepRec) deepRec.cancel();
+  document.getElementById('deepOverlay').classList.remove('show');
+  drawVoiceBar();
+}
+async function deepStart() {
+  const t = T();
+  if (deepRec || voiceLearnBusy) return;
+  aiAudioCtx(); // started on this tap
+  aiSession(VOICE_MODEL_URL).catch(() => {}); // the AI gets ready while he talks
+  let talk = 0, last = Date.now(), rec = null, timer = null;
+  const started = Date.now();
+  voiceLearnBusy = true;
+  try { rec = await recordVoice(level => { const now = Date.now(); if (level > 0.12) talk += Math.min(0.3, (now - last) / 1000); last = now; }); }
+  catch (e) { voiceLearnBusy = false; deepShow(t.voiceMicErr, null, t.deepStart, t.cancelBtn); return; }
+  const end = async use => {
+    if (deepRec !== me) return;
+    deepRec = null;
+    clearInterval(timer);
+    const samples = rec.stop();
+    if (!use) { voiceLearnBusy = false; return; }
+    deepShow(t.deepWorking(0), 0);
+    try {
+      const out = await deepLearnVoice(samples, (p, download) => {
+        const n = Math.round(p * 100);
+        deepShow(download ? t.voiceDownloading(n) : t.deepWorking(n), n);
+      });
+      if (out.short) deepShow(t.deepTooShort, null, t.deepStart, t.cancelBtn);
+      else deepShow(out.replaced ? t.deepReplaced(out.level) : t.deepDone(out.level), 100, '', t.closeBtn);
+    } catch (e) { deepShow(navigator.onLine === false ? t.voiceNoNet : t.voiceAiErr, null, t.deepStart, t.cancelBtn); }
+    voiceLearnBusy = false;
+    drawVoiceBar();
+  };
+  const me = { finish: () => end(true), cancel: () => end(false) };
+  deepRec = me;
+  const show = () => deepShow(t.deepRecording(Math.min(DEEP_SEC, Math.floor(talk))), Math.round(Math.min(1, talk / DEEP_SEC) * 100), t.deepFinish, t.cancelBtn, true);
+  show();
+  // stops by itself after 20 seconds of talking (or 75 seconds in all); "סיים" stops it sooner
+  timer = setInterval(() => { show(); if (talk >= DEEP_SEC + 1 || Date.now() - started > 75000) end(true); }, 250);
+}
+function meanEmb(list) {
+  const e = new Float32Array(list[0].length);
+  list.forEach(x => { for (let i = 0; i < e.length; i++) e[i] += x[i]; });
+  let n = 0;
+  for (let i = 0; i < e.length; i++) n += e[i] * e[i];
+  n = Math.sqrt(n) || 1;
+  for (let i = 0; i < e.length; i++) e[i] /= n;
+  return e;
+}
+const avgOf = l => l.reduce((a, b) => a + b, 0) / (l.length || 1);
+const spreadOf = (l, m) => Math.sqrt(avgOf(l.map(x => (x - m) * (x - m))));
+// His voice's "sides": up to 3 groups of pieces that sound alike (each group's middle).
+function voiceSides(list) {
+  const k = Math.min(3, Math.floor(list.length / 4));
+  if (k < 2) return [];
+  const cents = [list[0]];
+  while (cents.length < k) { // start from pieces that are far apart
+    let far = null, low = 2;
+    list.forEach(e => { const s = Math.max.apply(null, cents.map(c => voiceSame(e, c))); if (s < low) { low = s; far = e; } });
+    cents.push(far);
+  }
+  let groups = [];
+  for (let it = 0; it < 8; it++) {
+    groups = cents.map(() => []);
+    list.forEach(e => { let b = 0, bs = -2; cents.forEach((c, i) => { const s = voiceSame(e, c); if (s > bs) { bs = s; b = i; } }); groups[b].push(e); });
+    groups.forEach((g, i) => { if (g.length) cents[i] = meanEmb(g); });
+  }
+  return cents.filter((c, i) => groups[i].length >= 2);
+}
+// The deeper learning itself. onProgress(0..1, downloading). Returns { short } or { level, replaced, thr, ... }.
+async function deepLearnVoice(samples, onProgress) {
+  await aiSession(VOICE_MODEL_URL, p => onProgress(p, true));
+  const { feats, energy } = fbank(samples);
+  const idx = speechFrames(energy);
+  const speech = idx.length * 0.01;
+  if (idx.length < 1000) return { short: true, speech: speech }; // less than 10 seconds of speech
+  const WIN = 250, HOP = 125, pieces = [];
+  for (let a = 0; a + WIN <= idx.length; a += HOP) pieces.push(idx.slice(a, a + WIN));
+  const embs = [];
+  for (let i = 0; i < pieces.length; i++) {
+    embs.push(await voiceEmbed(feats, pieces[i]));
+    onProgress((i + 1) / (pieces.length + 2));
+    await new Promise(r => setTimeout(r, 0)); // (the screen can show the progress)
+  }
+  const whole = await voiceEmbed(feats, idx.length > 1500 ? idx.slice(idx.length - 1500) : idx);
+  onProgress((pieces.length + 1) / (pieces.length + 2));
+  // the pieces that fit together (noise or another voice in the background are left out)
+  const c0 = meanEmb(embs);
+  const s0 = embs.map(e => voiceSame(e, c0)), m0 = avgOf(s0), sd0 = spreadOf(s0, m0);
+  let kept = embs.filter((e, i) => s0[i] >= Math.max(0.3, m0 - 2 * sd0));
+  if (kept.length < 3) kept = embs;
+  let main = meanEmb(kept.concat([whole]));
+  const old = voiceProfile();
+  let replaced = false;
+  if (old && old.emb) {
+    if (voiceSame(old.emb, main) >= 0.6) main = Float32Array.from(mixEmb(main, old.emb, 0.25)); // what was learned before still counts a little
+    else replaced = true; // the old one was not him (mixed with another voice): built again from this recording
+  }
+  const protos = voiceSides(kept);
+  // his own line: how alike his own pieces are to his voice, with room for other days and places
+  const own = kept.map(e => voiceScore(e, { emb: main, protos: protos }));
+  const m = avgOf(own), sd = spreadOf(own, m);
+  const thr = Math.round(Math.min(0.55, Math.max(0.45, m - 3 * sd - 0.1)) * 1000) / 1000;
+  const sec = replaced || !old ? Math.max(VOICE_FULL_SEC, speech) : old.sec + speech;
+  const p = { v: 2, emb: mixEmb(null, main, 1), sec: Math.round(sec * 100) / 100, n: (old ? old.n : 0) + 1,
+    protos: protos.map(q => mixEmb(null, q, 1)), thr: thr, deep: Date.now() };
+  saveVoiceProfile(p);
+  onProgress(1);
+  deepLearnVoice.last = { pieces: embs.length, kept: kept.length, sides: protos.length, thr: thr, own: Math.round(m * 1000) / 1000, spread: Math.round(sd * 1000) / 1000, replaced: replaced }; // (for checking)
+  return { level: voiceLevel(p.sec).level, replaced: replaced, thr: thr };
+}
+
+// ===== The filter: after his voice is learned (level 1), only his voice is written =====
 // Every mic then also records what it hears (only here on the phone) and checks that it is his voice; words in
 // another voice are not written. Some phones can't record while they listen: the first time that shows, the
 // filter turns itself off on that phone ('off') and the mic works as before. 'ok' = it worked here once.
 function voiceGateState() { try { return localStorage.getItem('mt_voice_gate') || ''; } catch (e) { return ''; } }
 function setVoiceGateState(v) { try { localStorage.setItem('mt_voice_gate', v); } catch (e) { /* ignore */ } }
 function voiceGateStart() {
-  if (voiceGateState() === 'off' || voicePercent() < 100) return null;
+  if (voiceGateState() === 'off' || !voiceReady()) return null;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
   if (!aiAudioCtx()) return null; // (started here, on the tap)
   return { rec: null, waiting: null, failed: false, dead: false };
@@ -8175,11 +8541,12 @@ async function voiceIsHis(samples) {
   try {
     const cut = samples.length > 16000 * 8 ? samples.subarray(samples.length - 16000 * 8) : samples;
     const r = await Promise.race([voicePrint(cut), new Promise(res => setTimeout(() => res(null), 15000))]); // (the first time the AI takes a few seconds to start)
-    voiceIsHis.last = r ? { speech: r.speech, score: r.emb ? voiceSame(r.emb, p.emb) : null } : { timeout: true }; // (for checking)
+    const score = r && r.emb ? voiceScore(r.emb, p) : null;
+    voiceIsHis.last = r ? { speech: r.speech, score: score } : { timeout: true }; // (for checking)
     if (!r || !r.emb || r.speech < 1) return true; // too little speech to tell
-    const score = voiceSame(r.emb, p.emb);
-    if (score >= (r.speech >= 2 ? 0.5 : 0.42)) {
-      if (score >= 0.6 && r.speech >= 1.5) addToProfile(r.emb, r.speech, 0.05); // and it keeps learning him
+    if (score >= voiceLine(p, r.speech)) {
+      // it is him: the voice learning goes on by itself, every time it hears him (also when the bar is hidden)
+      if (score >= voiceLine(p, 2) + 0.08) addToProfile(r.emb, r.speech, 0.05);
       return true;
     }
     return false;
@@ -8222,7 +8589,7 @@ async function boot() {
   showStartPage(true);
   document.getElementById('startMsg').textContent = hint('startHint');
   drawVoiceBar();
-  if (voicePercent() >= 100 && voiceGateState() !== 'off') setTimeout(() => { aiSession(VOICE_MODEL_URL).catch(() => {}); }, 1500);
+  if (voiceReady() && voiceGateState() !== 'off') setTimeout(() => { aiSession(VOICE_MODEL_URL).catch(() => {}); }, 1500);
   importFromHash(); // a link with data (sent by WhatsApp): replace or add?
 }
 boot();

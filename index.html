@@ -726,6 +726,9 @@ html[dir=ltr] .voiceLearnBar .vlText { direction: ltr; }
 .voiceLearnBar.recording { border-color: var(--red); box-shadow: 0 0 0 3px var(--redLine); }
 .voiceLearnBar.recording .vlText::before { content: '\25CF  '; color: var(--red); }
 body:not(.personalOnly) .settingsDialog .poOnly { display: none !important; }
+/* Settings: one gear on every page, always in the same spot (next to the language button) */
+body .settingsBtn { display: flex; }
+#cardsGear, #perGear { display: none !important; }
 /* More room for the description inside the open box */
 #personalPage .perLine { grid-template-columns: 74px minmax(0, 1fr) minmax(64px, auto) 32px 32px; gap: 6px; }
 #personalPage .perLine button.edit, #personalPage .perLine button.del { width: 32px; height: 32px; }
@@ -1114,7 +1117,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
   </div>
 </div>
 <button class="langBtn" id="langBtn" onclick="toggleLang()">English</button>
-<button class="settingsBtn" id="settingsBtn" onclick="openSettings()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+<button class="settingsBtn" id="settingsBtn" onclick="openSettings(settingsScopeHere())"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 <!-- Settings window -->
 <div id="settingsOverlay" onclick="closeSettings()">
   <div class="nameDialog settingsDialog" onclick="event.stopPropagation()">
@@ -1485,7 +1488,7 @@ html[dir=ltr] .setSectionBtn { font-size: clamp(11px, 1.5vh, 12.5px); letter-spa
 // app/meta/boxes/<boxId>, one document per box. The rest of the app still talks to "LS", a stand-in for
 // localStorage that keeps everything in memory and writes the changes to the database a moment later.
 // The app's version. It goes up by one with every update; shown at the bottom of the first page and of ניהול כספים.
-const APP_VERSION = 83;
+const APP_VERSION = 84;
 // Inside a card, like אישי: which part is open (null = only the three cards, 'in' = money in, 'out' = job
 // spending), and how its list is grouped (day / week / month, and "לפי קטגוריה" on or off).
 let cardOpen = null;
@@ -2314,6 +2317,7 @@ let activeRec = null;
 // the browser was still finishing the last recording (so a question can listen again).
 function startVoice(btn, msgEl, onText, onNothing) {
   const t = T();
+  noaUnlock(); // (a mic press is a tap: from now on the phone lets Noa speak)
   // Pressing the same mic again: stop now and use what was said so far.
   if (activeRec) {
     const a = activeRec;
@@ -2777,7 +2781,9 @@ const TEXT = {
     voiceNoNet: 'בפעם הראשונה צריך אינטרנט כדי להוריד את הבינה. נסה שוב כשיש חיבור.',
     voiceAiErr: 'הבינה לא הצליחה לעבוד הפעם. נסה שוב.',
     voiceMicErr: 'אין גישה למיקרופון. צריך לאשר לאתר להשתמש במיקרופון.',
-    voiceNotYouMic: 'זה לא נשמע כמו הקול שלך, אז לא רשמתי.',
+    voiceNotYouMic: 'הקול לא זוהה',
+    fixItemAll: (wrong, fixed, n) => 'לתקן "' + wrong + '" ל-"' + fixed + '" גם ' + (n === 1 ? 'בשורה נוספת אחת' : 'ב-' + n + ' שורות נוספות') + '?',
+    replaceItemAsk: (wrong, fixed) => 'להחליף את הפריט "' + wrong + '" ב-"' + fixed + '" ברשימת הפריטים?',
     voiceChecking: 'בודק שזה הקול שלך…',
     voiceFilterOff: 'הטלפון הזה לא נותן לסנן קולות בזמן שהוא מקשיב, אז הסינון כובה כאן והמיקרופון עובד כרגיל. לחץ שוב ודבר.',
     voiceBarHide: 'הסתר את הפס "לומד את קולך"',
@@ -3122,7 +3128,9 @@ const TEXT = {
     voiceNoNet: 'The first time needs internet to download the AI. Try again when you are online.',
     voiceAiErr: 'The AI could not work this time. Try again.',
     voiceMicErr: 'No access to the microphone. Allow this site to use the microphone.',
-    voiceNotYouMic: 'That does not sound like your voice, so I did not write it.',
+    voiceNotYouMic: 'Voice not recognised',
+    fixItemAll: (wrong, fixed, n) => 'Fix "' + wrong + '" to "' + fixed + '" in ' + n + (n === 1 ? ' more line too?' : ' more lines too?'),
+    replaceItemAsk: (wrong, fixed) => 'Replace the item "' + wrong + '" with "' + fixed + '" in the items list?',
     voiceChecking: 'Checking that it is your voice…',
     voiceFilterOff: 'This phone does not let the app check voices while it listens, so the filter is off here and the mic works as before. Press again and talk.',
     voiceBarHide: 'Hide the "Learning your voice" bar',
@@ -3304,6 +3312,13 @@ function vatOf(income) { return income * VAT_RATE / (1 + VAT_RATE); }
 // scope: opened from ניהול כספים ('business', the customers' items) or from אישי ('personal'):
 // then "פריטים וקטגוריות" of that page and "גיבוי" are shown too. From the first page: only the switches.
 let settingsScope = null;
+// The page that is open now decides which items list Settings works with (אישי or the customers).
+function settingsScopeHere() {
+  const shown = id => { const el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none'; };
+  if (shown('personalPage')) return 'personal';
+  if (shown('app') || shown('homeRow')) return 'business';
+  return null;
+}
 function openSettings(scope) {
   settingsGoFront = false;
   settingsScope = scope === 'personal' || scope === 'business' ? scope : null;
@@ -3494,19 +3509,95 @@ const SEED_PERSONAL = {
   he: { cats: ["חשבונות", "רכב", "דיור", "ילדים", "בילויים / זמן איכות", "בריאות", "ביגוד", "מזון", "תחבורה", "עישון"], items: [["חשמל", "חשבונות"], ["מים", "חשבונות"], ["גז", "חשבונות"], ["ארנונה", "חשבונות"], ["ועד בית", "חשבונות"], ["אינטרנט", "חשבונות"], ["טלפון", "חשבונות"], ["טלוויזיה", "חשבונות"], ["סטרימינג", "חשבונות"], ["דלק", "רכב"], ["ביטוח", "רכב"], ["טסט", "רכב"], ["מוסך", "רכב"], ["טיפול", "רכב"], ["צמיגים", "רכב"], ["חניה", "רכב"], ["כביש 6", "רכב"], ["רישיון רכב", "רכב"], ["שכירות", "דיור"], ["משכנתא", "דיור"], ["תיקונים", "דיור"], ["ריהוט", "דיור"], ["כלי בית", "דיור"], ["ניקיון", "דיור"], ["גן", "ילדים"], ["בית ספר", "ילדים"], ["צהרון", "ילדים"], ["חוגים", "ילדים"], ["בייביסיטר", "ילדים"], ["צעצועים", "ילדים"], ["חיתולים", "ילדים"], ["דמי כיס", "ילדים"], ["מסעדה", "בילויים / זמן איכות"], ["בית קפה", "בילויים / זמן איכות"], ["סרט", "בילויים / זמן איכות"], ["טיול", "בילויים / זמן איכות"], ["חופשה", "בילויים / זמן איכות"], ["אטרקציות", "בילויים / זמן איכות"], ["ימי הולדת", "בילויים / זמן איכות"], ["הופעה", "בילויים / זמן איכות"], ["פארק", "בילויים / זמן איכות"], ["בריכה", "בילויים / זמן איכות"], ["ספא", "בילויים / זמן איכות"], ["יציאה זוגית", "בילויים / זמן איכות"], ["מתנות", "בילויים / זמן איכות"], ["משחקים", "בילויים / זמן איכות"], ["קופת חולים", "בריאות"], ["תרופות", "בריאות"], ["רופא", "בריאות"], ["רופא שיניים", "בריאות"], ["משקפיים", "בריאות"], ["ביטוח בריאות", "בריאות"], ["טיפולים", "בריאות"], ["בגדים", "ביגוד"], ["נעליים", "ביגוד"], ["בגדי ילדים", "ביגוד"], ["בגדי שבת", "ביגוד"], ["סופר", "מזון"], ["מכולת", "מזון"], ["ירקות ופירות", "מזון"], ["בשר ועוף", "מזון"], ["דגים", "מזון"], ["לחם ומאפים", "מזון"], ["חלב ומוצריו", "מזון"], ["שתייה", "מזון"], ["חטיפים", "מזון"], ["אוכל לשבת", "מזון"], ["אוטובוס", "תחבורה"], ["רכבת", "תחבורה"], ["מונית", "תחבורה"], ["רב-קו", "תחבורה"], ["אופניים", "תחבורה"], ["קורקינט", "תחבורה"], ["סיגריות", "עישון"], ["טבק", "עישון"], ["נייר גלגול", "עישון"], ["פילטרים", "עישון"], ["סיגריה אלקטרונית", "עישון"], ["נרגילה", "עישון"], ["קנאביס", "עישון"], ["מציתים", "עישון"], ["באנגים", "עישון"]] },
   en: { cats: ["Bills", "Car", "Housing", "Children", "Fun / quality time", "Health", "Clothing", "Food", "Transport", "Smoking"], items: [["Electricity", "Bills"], ["Water", "Bills"], ["Gas", "Bills"], ["Property tax", "Bills"], ["Building fee", "Bills"], ["Internet", "Bills"], ["Phone", "Bills"], ["TV", "Bills"], ["Streaming", "Bills"], ["Fuel", "Car"], ["Car insurance", "Car"], ["Car test", "Car"], ["Garage", "Car"], ["Car service", "Car"], ["Tyres", "Car"], ["Parking", "Car"], ["Highway 6", "Car"], ["Car licence", "Car"], ["Rent", "Housing"], ["Mortgage", "Housing"], ["Repairs", "Housing"], ["Furniture", "Housing"], ["Housewares", "Housing"], ["Cleaning", "Housing"], ["Kindergarten", "Children"], ["School", "Children"], ["After-school", "Children"], ["Classes", "Children"], ["Babysitter", "Children"], ["Toys", "Children"], ["Diapers", "Children"], ["Pocket money", "Children"], ["Restaurant", "Fun / quality time"], ["Café", "Fun / quality time"], ["Movie", "Fun / quality time"], ["Trip", "Fun / quality time"], ["Vacation", "Fun / quality time"], ["Attractions", "Fun / quality time"], ["Birthdays", "Fun / quality time"], ["Show", "Fun / quality time"], ["Park", "Fun / quality time"], ["Pool", "Fun / quality time"], ["Spa", "Fun / quality time"], ["Date night", "Fun / quality time"], ["Gifts", "Fun / quality time"], ["Games", "Fun / quality time"], ["Health fund", "Health"], ["Medicine", "Health"], ["Doctor", "Health"], ["Dentist", "Health"], ["Glasses", "Health"], ["Health insurance", "Health"], ["Treatments", "Health"], ["Clothes", "Clothing"], ["Shoes", "Clothing"], ["Kids clothes", "Clothing"], ["Shabbat clothes", "Clothing"], ["Supermarket", "Food"], ["Grocery", "Food"], ["Fruit and vegetables", "Food"], ["Meat and chicken", "Food"], ["Fish", "Food"], ["Bread and pastries", "Food"], ["Dairy", "Food"], ["Drinks", "Food"], ["Snacks", "Food"], ["Shabbat food", "Food"], ["Bus", "Transport"], ["Train", "Transport"], ["Taxi", "Transport"], ["Rav-Kav", "Transport"], ["Bicycle", "Transport"], ["Scooter", "Transport"], ["Cigarettes", "Smoking"], ["Tobacco", "Smoking"], ["Rolling paper", "Smoking"], ["Filters", "Smoking"], ["E-cigarette", "Smoking"], ["Hookah", "Smoking"], ["Cannabis", "Smoking"], ["Lighters", "Smoking"], ["Bongs", "Smoking"]] }
 };
+// The name of an item or a category as it is kept: no spaces at the ends, one space between words, and no
+// invisible marks (speech can add them, and then the same name looked like two different ones).
+function cleanName(text) { return String(text || '').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim(); }
 function getItems(scope) {
   try { const l = JSON.parse(LS.getItem(ITEM_KEYS[scopeOf(scope)][0]) || '[]'); return Array.isArray(l) ? l.filter(x => x && typeof x.name === 'string' && x.name) : []; } catch (e) { return []; }
 }
-function saveItems(list, scope) { LS.setItem(ITEM_KEYS[scopeOf(scope)][0], JSON.stringify(list)); }
-function getCats(scope) {
+// Items are saved tidy: each category spelled like the list, and an item only once in a category (the same item may
+// be in different categories). An item with no category is dropped when it is in a category already.
+function saveItems(list, scope) {
+  const cats = storedCats(scope);
+  const canon = c => { c = cleanName(c); if (!c) return ''; const k = normKey(c); return cats.find(x => normKey(x) === k) || c; };
+  const seen = new Set(), out = [];
+  (list || []).forEach(x => {
+    if (!x || typeof x.name !== 'string') return;
+    const name = cleanName(x.name);
+    if (!name) return;
+    const cat = canon(x.cat || '');
+    const key = normKey(name) + '|' + normKey(cat);
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(Object.assign({}, x, { name: name, cat: cat }));
+  });
+  const inCat = new Set(out.filter(x => x.cat).map(x => normKey(x.name)));
+  LS.setItem(ITEM_KEYS[scopeOf(scope)][0], JSON.stringify(out.filter(x => x.cat || !inCat.has(normKey(x.name)))));
+}
+function storedCats(scope) {
   let l = [];
   try { l = JSON.parse(LS.getItem(ITEM_KEYS[scopeOf(scope)][1]) || '[]'); } catch (e) { l = []; }
-  if (!Array.isArray(l)) l = [];
-  l = l.filter(c => typeof c === 'string' && c);
-  getItems(scope).forEach(it => { if (it.cat && l.indexOf(it.cat) < 0) l.push(it.cat); });
+  return Array.isArray(l) ? l.filter(c => typeof c === 'string').map(cleanName).filter(Boolean) : [];
+}
+// The categories of a section, each once (the same name in another spelling counts as the same category).
+function getCats(scope) {
+  const l = [], keys = new Set();
+  const add = c => { c = cleanName(c); const k = normKey(c); if (c && !keys.has(k)) { keys.add(k); l.push(c); } };
+  storedCats(scope).forEach(add);
+  getItems(scope).forEach(it => add(it.cat));
   return l;
 }
-function saveCats(list, scope) { LS.setItem(ITEM_KEYS[scopeOf(scope)][1], JSON.stringify(list)); }
+function saveCats(list, scope) {
+  const out = [], keys = new Set();
+  (list || []).forEach(c => { c = cleanName(c); const k = normKey(c); if (c && !keys.has(k)) { keys.add(k); out.push(c); } });
+  LS.setItem(ITEM_KEYS[scopeOf(scope)][1], JSON.stringify(out));
+}
+// A category name as it is spelled in the lists ('' when there is none).
+function canonCat(cat, scope) {
+  const k = normKey(cleanName(cat));
+  if (!k) return '';
+  const scopes = scope ? [scopeOf(scope)] : ['business', 'personal'];
+  for (const sc of scopes) { const c = getCats(sc).find(x => normKey(x) === k); if (c) return c; }
+  return '';
+}
+// Old data: categories that were made twice (the same name, spelled a little differently) become one, with all
+// their items and entries; and the same item twice in one category becomes one. Runs at every start (does nothing
+// when everything is already tidy).
+function fixDuplicates() {
+  ['business', 'personal'].forEach(sc => {
+    const [ik, ck] = ITEM_KEYS[sc];
+    if (LS.getItem(ik) === null && LS.getItem(ck) === null) return;
+    const cats = getCats(sc);
+    saveCats(cats, sc);
+    saveItems(getItems(sc), sc);
+  });
+  const fixList = (list, scope, save) => {
+    let changed = false;
+    list.forEach(e => {
+      if (!e) return;
+      if (e.cat) { const c = canonCat(e.cat, scope) || cleanName(e.cat); if (c !== e.cat) { e.cat = c; changed = true; } }
+      if (e.item) { const n = cleanName(e.item); if (n !== e.item) { e.item = n; changed = true; } }
+    });
+    if (changed) save();
+  };
+  fixList(personal, 'personal', savePersonal);
+  fixList(businessSpend, 'business', saveBusiness);
+  let boxChanged = false;
+  boxes.forEach(b => fixList(b.entries || [], 'business', () => { boxChanged = true; }));
+  if (boxChanged) saveBoxes();
+  // budgets set on a category that was there twice: one budget
+  const bud = getBudgets();
+  let bChanged = false;
+  Object.keys(bud).forEach(sc => {
+    const m = bud[sc];
+    if (!m || typeof m !== 'object') return;
+    Object.keys(m).forEach(c => {
+      const real = canonCat(c, sc === 'personal' ? 'personal' : 'business');
+      if (real && real !== c) { m[real] = Math.max(m[real] || 0, m[c] || 0); delete m[c]; bChanged = true; }
+    });
+  });
+  if (bChanged) LS.setItem('money_budgets', JSON.stringify(bud));
+}
 // Rename a category in a section: the category and every item in it.
 async function renameCategory(scope, old, msgEl) {
   const answer = await askText(T().renameCat, old);
@@ -3596,7 +3687,7 @@ function splitItemSections() {
   saveCats(cats.filter(c => toPersonal.indexOf(c) < 0), 'business');
 }
 function normWord(w) {
-  return String(w || '').toLowerCase().replace(/[֑-ׇ"'׳״]/g, '')
+  return String(w || '').toLowerCase().replace(/[֑-ׇ"'׳״\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '')
     .replace(/ך/g, 'כ').replace(/ם/g, 'מ').replace(/ן/g, 'נ').replace(/ף/g, 'פ').replace(/ץ/g, 'צ');
 }
 function normKey(text) { return String(text || '').split(/\s+/).map(normWord).join(''); }
@@ -3899,9 +3990,9 @@ async function resolveTypedItem(scope, typed, cat) {
   if (have) return have.name;
   if (await askConfirm(T().addItemAsk.replace('{x}', name))) {
     const list = getItems(scope);
-    list.push({ name: name, cat: cat || '' });
+    if (cat) saveCats(getCats(scope).concat([cat]), scope); // (one of each: an existing one is not added again)
+    list.push({ name: name, cat: canonCat(cat, scope) || cleanName(cat) || '' });
     saveItems(list, scope);
-    if (cat && getCats(scope).indexOf(cat) < 0) saveCats(getCats(scope).concat([cat]), scope);
     // (no redraw here: the row being edited must stay until it is saved; saving redraws)
   }
   return name; // kept on this row either way
@@ -3981,7 +4072,19 @@ async function saveEntryEditor() {
   const day = document.getElementById('editDate').value;
   const cat = document.getElementById('editCat').value;
   const descBefore = ed.scope === 'personal' ? personalDesc(e) : '';
-  const item = e.kind !== 'income' ? await resolveTypedItem(ed.scope, document.getElementById('editItem').value, cat) : '';
+  const typed = cleanName(document.getElementById('editItem').value).replace(/[.!?,]+$/, '');
+  let item = '';
+  if (e.kind !== 'income') {
+    // the mic heard the item wrongly and it was fixed here: fix it everywhere (the items list and the lines)
+    if (!ed.isNew && e.item && typed && cleanName(typed) !== cleanName(e.item)) {
+      const wrong = e.item;
+      if (looksMisheard(wrong, typed)) item = await fixMisheardItem(ed.scope, wrong, typed, e);
+      // a different word, and the old item is on no other line: ask whether it was heard wrongly
+      else if (itemInList(ed.scope, wrong) && !entriesWithItem(ed.scope, wrong, e) && await askConfirm(T().replaceItemAsk(wrong, typed))) item = await fixMisheardItem(ed.scope, wrong, typed, e);
+      if (editing !== ed) return; // closed while asking
+    }
+    if (!item) item = await resolveTypedItem(ed.scope, typed, cat);
+  }
   if (editing !== ed) return; // closed while asking
   e.amount = amount;
   if (/^\d{4}-\d{2}-\d{2}$/.test(day)) {
@@ -4074,11 +4177,12 @@ async function removeChosenCat() {
 async function pickCat(sel, current, onSet) {
   if (sel.value !== '__new__') { onSet(sel.value); return; }
   const answer = await askText(T().newCatPrompt, '');
-  const clean = String(answer || '').trim();
+  const clean = cleanName(answer);
   if (!clean) { sel.value = current || ''; return; }
   const cats = getCats();
-  if (cats.indexOf(clean) < 0) { cats.push(clean); saveCats(cats); }
-  onSet(clean);
+  const real = cats.find(c => normKey(c) === normKey(clean)) || clean;
+  if (real === clean && cats.indexOf(clean) < 0) { cats.push(clean); saveCats(cats); }
+  onSet(real);
 }
 // Choosing a category shows only its items (to add, rename or remove them) and the buttons to rename or delete it.
 function newItemCatChanged(sel) {
@@ -4096,14 +4200,23 @@ function addItemFromInput() {
   const msg = document.getElementById('itemMsg');
   const name = input.value.trim().replace(/[.!?,]+$/, '');
   if (!name) { msg.textContent = t.itemEmpty; return; }
-  const cat = document.getElementById('itemCatSel').value;
+  const sel = document.getElementById('itemCatSel').value;
+  const cat = sel === '__new__' ? '' : sel;
   const list = getItems();
-  const have = list.find(x => normKey(x.name) === normKey(name));
-  if (have) {
-    if (cat && cat !== '__new__') { have.cat = cat; saveItems(list); }
+  const same = list.filter(x => normKey(x.name) === normKey(name));
+  const inThis = same.find(x => normKey(x.cat || '') === normKey(cat));
+  const loose = same.find(x => !x.cat);
+  if (inThis) {
+    msg.textContent = t.itemExists; // already in this category
+  } else if (loose && cat) {
+    loose.cat = cat; // it had no category: now it is in this one
+    saveItems(list);
+    openItemCat = cat;
+    msg.textContent = t.itemAdded + name;
+  } else if (!cat && same.length) {
     msg.textContent = t.itemExists;
   } else {
-    list.push({ name: name, cat: cat === '__new__' ? '' : cat });
+    list.push({ name: name, cat: cat });
     saveItems(list);
     openItemCat = cat === '__new__' ? '' : cat; // show the item just added
     msg.textContent = t.itemAdded + name;
@@ -4166,15 +4279,15 @@ function drawItems() {
       name.className = 'itemName';
       name.title = t.renameItem;
       name.textContent = it.name;
-      name.onclick = () => renameItem(it.name);
+      name.onclick = () => renameItem(it.name, undefined, it.cat || '');
       const sel = document.createElement('select');
       sel.className = 'itemCat';
       sel.setAttribute('aria-label', t.category);
       fillCatSelect(sel, it.cat || '');
       sel.onchange = () => pickCat(sel, it.cat, v => {
         const all = getItems();
-        const x = all.find(y => y.name === it.name);
-        if (x) { x.cat = v; saveItems(all); }
+        const x = all.find(y => y.name === it.name && (y.cat || '') === (it.cat || ''));
+        if (x) { x.cat = v; saveItems(all); } // (already in that category: the two become one)
         drawItems();
         itemsChanged();
       });
@@ -4186,7 +4299,7 @@ function drawItems() {
       del.onclick = async ev => {
         ev.stopPropagation();
         if (!(await askConfirm(T().removeItemSure))) return;
-        saveItems(getItems().filter(y => y.name !== it.name));
+        saveItems(getItems().filter(y => !(y.name === it.name && (y.cat || '') === (it.cat || '')))); // (only in this category)
         drawItems();
         itemsChanged();
       };
@@ -4195,31 +4308,74 @@ function drawItems() {
     });
   });
 }
-async function renameItem(oldName, scope) {
+async function renameItem(oldName, scope, cat) {
   scope = scopeOf(scope);
   const answer = await askText(T().renameItem, oldName);
-  const clean = String(answer || '').trim();
+  const clean = cleanName(answer);
   if (!clean || clean === oldName) return;
   const all = getItems(scope);
-  if (all.some(y => y.name !== oldName && normKey(y.name) === normKey(clean))) { document.getElementById('itemMsg').textContent = T().itemExists; return; }
-  const x = all.find(y => y.name === oldName);
-  if (x) { x.name = clean; saveItems(all, scope); }
+  const x = all.find(y => y.name === oldName && (cat === undefined || (y.cat || '') === cat)) || all.find(y => y.name === oldName);
+  // the new name is already an item in the same category: the two become one
+  const there = x && all.find(y => y !== x && normKey(y.name) === normKey(clean) && normKey(y.cat || '') === normKey(x.cat || ''));
+  const newName = there ? there.name : clean;
+  if (x) { if (there) all.splice(all.indexOf(x), 1); else x.name = clean; saveItems(all, scope); }
   // Entries of this section that were saved with the old name follow the new one.
-  if (scope === 'business') {
-    let changed = false;
-    boxes.forEach(b => (b.entries || []).forEach(e => { if (e.item === oldName) { e.item = clean; changed = true; } }));
-    if (changed) saveBoxes();
-    let bChanged = false;
-    businessSpend.forEach(e => { if (e.item === oldName) { e.item = clean; bChanged = true; } });
-    if (bChanged) saveBusiness();
-  } else {
-    let pChanged = false;
-    personal.forEach(p => { if (p.item === oldName) { p.item = clean; pChanged = true; } });
-    if (pChanged) savePersonal();
-  }
+  renameItemInEntries(scope, oldName, newName);
   drawItems();
   itemsChanged();
   renderHome();
+}
+// Every line of a section that has this item (or only this text) gets the new name.
+function renameItemInEntries(scope, oldName, newName) {
+  const k = normKey(oldName);
+  const fix = (list, save) => {
+    let changed = false;
+    list.forEach(e => {
+      if (!e || e.kind === 'income') return;
+      if (e.item && normKey(e.item) === k) { e.item = newName; changed = true; }
+      if (e.note && normKey(e.note) === k) { e.note = newName; changed = true; }
+    });
+    if (changed) save();
+  };
+  if (scopeOf(scope) === 'business') {
+    let changed = false;
+    boxes.forEach(b => fix(b.entries || [], () => { changed = true; }));
+    if (changed) saveBoxes();
+    fix(businessSpend, saveBusiness);
+  } else fix(personal, savePersonal);
+}
+// Lines (other than this one) that have this item.
+function entriesWithItem(scope, name, except) {
+  const k = normKey(name);
+  const lists = scopeOf(scope) === 'business' ? boxes.map(b => b.entries || []).concat([businessSpend]) : [personal];
+  let n = 0;
+  lists.forEach(l => l.forEach(e => { if (e && e !== except && e.kind !== 'income' && e.item && normKey(e.item) === k) n++; }));
+  return n;
+}
+// Does the fixed word look like what the mic heard wrongly (a close spelling or a close sound)?
+function looksMisheard(heard, fixed) {
+  const a = normKey(heard), b = normKey(fixed);
+  if (!a || !b) return false;
+  if (a === b) return cleanName(heard) !== cleanName(fixed); // only the spaces (or a final letter) were wrong
+  if (editDistance(a, b) <= Math.max(1, Math.round(Math.max(a.length, b.length) * 0.45))) return true;
+  const sa = soundKey(heard), sb = soundKey(fixed);
+  return !!sa && !!sb && editDistance(sa, sb) <= Math.max(1, Math.round(Math.max(sa.length, sb.length) * 0.4));
+}
+// The pencil fixed an item the mic heard wrongly: the wrong item is replaced by the right word in the items list
+// (or, when the right word is already an item in that category, that one is used and the wrong one goes), and the
+// lines with the wrong item get the right one too. Returns the item name to keep on the line.
+async function fixMisheardItem(scope, wrong, fixed, e) {
+  const others = entriesWithItem(scope, wrong, e);
+  if (others && !(await askConfirm(T().fixItemAll(wrong, fixed, others)))) return null; // only this line
+  const list = getItems(scope);
+  const old = list.find(x => normKey(x.name) === normKey(wrong) && (!e.cat || normKey(x.cat || '') === normKey(e.cat))) || list.find(x => normKey(x.name) === normKey(wrong));
+  const cat = old ? (old.cat || '') : '';
+  const there = list.find(x => x !== old && normKey(x.name) === normKey(fixed) && normKey(x.cat || '') === normKey(cat));
+  const name = there ? there.name : fixed;
+  if (old) { if (there) list.splice(list.indexOf(old), 1); else old.name = fixed; saveItems(list, scope); }
+  else if (!there && !itemInList(scope, fixed)) { list.push({ name: fixed, cat: '' }); saveItems(list, scope); }
+  renameItemInEntries(scope, wrong, name);
+  return name;
 }
 
 // "לפי קטגוריה" (an on/off switch next to יומי / שבועי / חודשי): each period of the chosen view, grouped by
@@ -5747,11 +5903,18 @@ function shownNote(e) {
   return e.note || e.cat || ''; // only a category: the category is shown as the item
 }
 // A category that still exists (in either section). A deleted one no longer counts anywhere.
-function catExists(cat) { return !!cat && (getCats('personal').indexOf(cat) >= 0 || getCats('business').indexOf(cat) >= 0); }
+function catExists(cat) { return !!cleanName(cat) && !!canonCat(cat); }
 // An entry's category for the tables: its item's category, else its own; '' when it has none (or it was deleted).
 function entryCat(e, scope) {
-  const c = (e.item && itemCategory(e.item, scope)) || e.cat || '';
-  return catExists(c) ? c : '';
+  // an item in more than one category: the entry's own category when it is one of them
+  let c = '';
+  if (e.item && e.cat) {
+    const k = normKey(e.item), own = normKey(e.cat);
+    const both = getItems(scope === 'personal' ? 'personal' : 'business').some(x => normKey(x.name) === k && normKey(x.cat || '') === own);
+    if (both) c = e.cat;
+  }
+  c = c || (e.item && itemCategory(e.item, scope)) || e.cat || '';
+  return canonCat(c) || '';
 }
 // אישי: what an amount was for, in the description column. Typed (or said) text is kept in "desc";
 // without it, spending shows its item or text as before, and income its saved text.
@@ -7159,6 +7322,7 @@ function resetPageState() {
 
 // Open one box from the home screen, and shrink it back with the button.
 function openApp(id) {
+  noaUnlock(); // (opening a card is a tap: from now on the phone lets Noa speak on it)
   resetPageState(); // leaving the page with the small boxes
   currentId = id;
   document.getElementById('homeRow').style.display = 'none';
@@ -7174,7 +7338,6 @@ function openApp(id) {
   heard.textContent = ''; // no hint text; only what was added shows here
   showName();
   render();
-  noaPrepareSoon(); // Noa's questions: downloaded and made once, then kept on the phone
 }
 function closeApp() {
   currentId = null;
@@ -7236,7 +7399,7 @@ function showPick(message, options, onCancel, hintKey, yesNo, say) {
     const btn = document.createElement('button');
     if (o.cls) btn.className = o.cls;
     btn.textContent = o.label;
-    btn.onclick = () => { close(); o.pick(); };
+    btn.onclick = () => { noaUnlock(); close(); o.pick(); };
     list.appendChild(btn);
   });
   const cancel = document.getElementById('pickCancel');
@@ -7572,7 +7735,6 @@ function handleHomeTextNow(sentence, kind, msgEl) {
 // phone (Cache Storage), so later they work at once and without internet.
 const AI_ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
 const VOICE_MODEL_URL = 'https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/wespeaker_en_voxceleb_resnet34_LM.onnx';
-const NOA_MODEL_URL = 'https://huggingface.co/thewh1teagle/piper-he-noa/resolve/main/he_IL-noa-medium.onnx';
 const AI_CACHE = 'mt-ai-v1';
 let ortLoading = null;
 function loadOrt() {
@@ -7818,89 +7980,60 @@ async function voicePrint(samples, onProgress) {
 function voiceSame(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
 
 // ---- Noa (Piper "noa", Hebrew, CC BY 4.0): asks the set questions out loud ----
-// Her model reads sounds (phonemes, with ˈ before the stressed vowel), so each question is written here in sounds.
-const NOA_PHONES = { newItem: 'pʁˈit χadˈaʃ?', whichCat: 'leʔˈejzo kategˈoʁja?', newCat: 'kategˈoʁja χadaʃˈa?' };
-const NOA_IDS = { '_': 0, '^': 1, '$': 2, ' ': 3, '!': 4, ',': 8, '.': 10, '?': 13, a: 14, b: 15, d: 17, e: 18, f: 19, h: 20, i: 21, j: 22, k: 23, l: 24, m: 25, n: 26, o: 27, p: 28, s: 31, t: 32, u: 33, v: 34, z: 38, g: 154, 'ʁ': 94, 'ʃ': 96, 'ʒ': 108, 'ʔ': 109, 'ˈ': 120, 'χ': 127, 'ʦ': 155 };
-const noaSounds = {};   // her questions as sound, made once and kept on the phone
-let noaPlaying = null, noaPreparing = null;
-const noaKeyUrl = key => 'https://mt.local/noa/' + key + '-' + encodeURIComponent(NOA_PHONES[key]) + '.f32';
-// Is this question's sound ready (in memory, or kept on the phone)?
-async function noaKept(key) {
-  if (noaSounds[key]) return true;
+// Her voice was made once for each question (with her model) and is kept here as small sound clips, so she
+// speaks at once, with no download and no internet. They are played by one audio player: an iPhone plays sound
+// only after a tap, and keeps the ring/silent switch from muting a player (it does mute the Web Audio sound).
+const NOA_CLIPS = {
+  newItem: 'data:audio/mpeg;base64,//NQxAAAAANIAAAAAExBTUUDAAkIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/zUsQAAAADSAAAAABMQU1FAwAJCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NSxAAAAANIAAAAAExBTUUDAAkIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/81DEAAAAA0gAAAAATEFNRQMACQgABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NSxAAAAANIAUAAAExBTUUDAAkIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/81LEABzbAmWfkUADCKNOOPDYjEYjAYA6AB8C0vYuD4Lmak+xv+EAhhGKM34ULPlm/xc/Pst5/+EPhBBoshf/+DKRTwgo4OmGMv//6nmi54hh/Yds6pKqTP///+H8B+xgjpQufah3caHwNGSQEYqV//////////5yj5JRFouFkqmIIP/zUMQAHPP2bl/GGAEByS37/7/7XiQsUQpiq3Lpt0zLQn7/d9CtN1303IyhNxeqeVbM4yFD7b5aov9JenuivkaWsRUyz9BzI59vmWUjzU91il68+/PnxqZk/k6lOFw/yp2LTKSnIrunMv/7cssu98v70qWWTEua8waIn+eGhIOWaTD/81LEAB1b8nG/TBgAAvMRv+3224pWqjBROdNaX1t+aUve/3vrCwW7u/+7u55hxZOl64t++XnLY7Y0s6R+f29vN/7wtEN7OE8qJL/X/9nvrCzzPrux93zf30JiKOuUPfvn8cqht7v/ohrIfnmVac/034X9P2K5x6kNbuk0eu9MNJqEYP/zUMQAHQRimAGPaAGn+W9b1j0jiF6+H4saWZ0DWXxGAqgXBtZ0eYygugLAucgnqy4JgFwBX/24Xsc5RJMl//8YBE3GEGEJQ2///HoSg53kmPc3NP///9aZogykGUgz/////+n1vTdBqDf//////0C4aG6dNN1l83NEPUgh//+bj0z/81LEAByzRrRfj1AAAAkRZUkkkjEYYX8kaAblV7Fyac6n0f/CEQku7JhKC+EChARk7TSAnY5Zy5ppUic2i5h6tOOH04fGojof2W+LJpCIkLkfFyEiaml/6PHxxxw+0o81Nf/q//N2mm850MIiL/av///ITSFzHUhHpw+PA0jaWTEFNP/zUsQAHXPW7b/LKAOIGEOVyzDfs/koEcfTvI9AYr+CcTzV3sZOourj3ZTpzq7UExc7bC7tr9TnSgkBA4umuje5CN9XyEIQTKLnOdGdnIVxEPgclf//////t/9X7d5iRMergcBzCgQDoHE3BDmY49lQzHdIoiOS1Fd89GZUcQdO4t8A//NQxAAcI08CXlGEt6iiEy5G477sOVxkJzaoGYXi80hGf0TCP/JEo2HetAAkL2YIFk6jbbL1r63Y7qcMDMBixZ0p/f//97FMMHd1nucgph0o3////29Sf/oT6fPU6qCEKJOOLACgYcgUIUWPHDr89V59PBLOcnKc/HTRxlXExBTUUP/zUsQAHSwW4tZoityAAAQxANnu42qS1hWlDVH0AsRLCirUkUOUKGDvzOxLIYCOL5gwMEItSEEVmMIsVgwUDVmR2/p/r/9lQykOw0Pq0TIIh87uev/////0/RX9UO/WRiHK0QYfAUcQOCjuZ0FHe7oultk87kdrzkMq2qhkzy9yDjJg//NQxAAcQ9buXlHFqqAAzJIiorHIKE6EIa/IQKooduMgV5qHCuA18VgbS3lwbSZVJUUejVDprkQzJOhwii2x4gQlBTtN/zTiTXpVE+30fXUajVjSgaYFoWejqb/////6P+/6etG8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',
+  whichCat: 'data:audio/mpeg;base64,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',
+  newCat: 'data:audio/mpeg;base64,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'
+};
+const NOA_SILENT = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+let noaEl = null, noaUnlocked = false, noaPlaying = null;
+// On a tap (opening a customer card, every mic press, a question's button): the player plays a moment of silence,
+// after which the phone lets it play by itself - so Noa can ask when the mic has finished, with no tap.
+function noaUnlock() {
   try {
-    const c = await caches.open(AI_CACHE);
-    const hit = await c.match(noaKeyUrl(key));
-    if (hit) { noaSounds[key] = new Float32Array(await hit.arrayBuffer()); return true; }
-  } catch (e) { /* not kept */ }
-  return false;
+    if (noaUnlocked) return;
+    if (!noaEl) { noaEl = new Audio(); noaEl.setAttribute('playsinline', ''); noaEl.preload = 'auto'; }
+    if (noaPlaying) return;
+    noaEl.src = NOA_SILENT;
+    const p = noaEl.play();
+    if (p && p.then) p.then(() => { noaUnlocked = true; }).catch(() => {});
+    else noaUnlocked = true;
+  } catch (e) { /* ignore */ }
 }
-// Makes one question's sound with her model (Float32Array at 22050 a second) and keeps it.
-async function noaMake(key, onProgress) {
-  const sess = await aiSession(NOA_MODEL_URL, onProgress);
-  const ids = [1, 0];
-  for (const ch of NOA_PHONES[key]) { const id = NOA_IDS[ch]; if (id === undefined) continue; ids.push(id, 0); }
-  ids.push(2);
-  const feeds = {};
-  sess.inputNames.forEach(name => {
-    if (name === 'input') feeds[name] = new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]);
-    else if (name === 'input_lengths') feeds[name] = new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]);
-    else if (name === 'scales') feeds[name] = new ort.Tensor('float32', Float32Array.from([0.667, 1.0, 0.8]), [3]);
-    else if (name === 'sid') feeds[name] = new ort.Tensor('int64', BigInt64Array.from([0n]), [1]);
+// Says one question; resolves when she has finished (or could not speak).
+function noaSay(key) {
+  const clip = NOA_CLIPS[key];
+  if (!clip) return Promise.resolve();
+  noaStop();
+  if (!noaEl) { noaEl = new Audio(); noaEl.setAttribute('playsinline', ''); }
+  return new Promise(res => {
+    let done = false, timer = null;
+    const end = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      noaEl.onended = noaEl.onerror = null;
+      if (noaPlaying && noaPlaying.end === end) noaPlaying = null;
+      res();
+    };
+    noaPlaying = { end: end };
+    timer = setTimeout(end, 5000);
+    noaEl.onended = end;
+    noaEl.onerror = end;
+    try {
+      noaEl.src = clip;
+      const p = noaEl.play();
+      if (p && p.then) p.then(() => { noaUnlocked = true; }).catch(end);
+    } catch (e) { end(); }
   });
-  const res = await sess.run(feeds);
-  const raw = res[sess.outputNames[0]].data;
-  let peak = 0;
-  for (let i = 0; i < raw.length; i++) peak = Math.max(peak, Math.abs(raw[i]));
-  const out = new Float32Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = peak > 1e-6 ? raw[i] / peak * 0.9 : 0;
-  noaSounds[key] = out;
-  try { const c = await caches.open(AI_CACHE); await c.put(noaKeyUrl(key), new Response(out.buffer.slice(0))); } catch (e) { /* ignore */ }
-  return out;
-}
-// Gets her ready (once): downloads her model the first time, makes the questions, then frees the memory.
-function noaPrepare(onProgress) {
-  if (!noaPreparing) noaPreparing = (async () => {
-    const missing = [];
-    for (const k of Object.keys(NOA_PHONES)) if (!(await noaKept(k))) missing.push(k);
-    if (!missing.length) return;
-    for (const k of missing) await noaMake(k, onProgress);
-    const s = aiSessions[NOA_MODEL_URL];
-    delete aiSessions[NOA_MODEL_URL];
-    if (s) s.then(x => { if (x && x.release) x.release(); }).catch(() => {});
-  })().catch(e => { noaPreparing = null; throw e; });
-  return noaPreparing;
-}
-let noaSoonTimer = null;
-function noaPrepareSoon() { clearTimeout(noaSoonTimer); noaSoonTimer = setTimeout(() => { noaPrepare().catch(() => {}); }, 2000); }
-// Says one question and resolves when she has finished. Not ready yet: resolves at once (and gets her ready).
-async function noaSay(key) {
-  try {
-    if (!(await noaKept(key))) { noaPrepareSoon(); return; }
-    const ctx = aiAudioCtx();
-    if (!ctx) return;
-    if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) { /* ignore */ } }
-    if (ctx.state !== 'running') return;
-    const pcm = noaSounds[key];
-    const buf = ctx.createBuffer(1, pcm.length, 22050);
-    buf.getChannelData(0).set(pcm);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.connect(ctx.destination);
-    noaStop();
-    await new Promise(res => {
-      let done = false;
-      const end = () => { if (!done) { done = true; if (noaPlaying && noaPlaying.src === src) noaPlaying = null; res(); } };
-      src.onended = end;
-      setTimeout(end, pcm.length / 22050 * 1000 + 1500);
-      noaPlaying = { src: src, end: end };
-      src.start();
-    });
-  } catch (e) { /* she can't speak now: the question still shows and the mic still opens */ }
 }
 function noaStop() {
   const p = noaPlaying;
   noaPlaying = null;
-  if (p) { try { p.src.stop(); } catch (e) { /* ignore */ } p.end(); }
+  if (p) { try { noaEl.pause(); } catch (e) { /* ignore */ } p.end(); }
 }
 
 // ===== Learning his voice =====
@@ -8078,6 +8211,7 @@ async function boot() {
   seedItems();
   splitItemSections();
   seedPersonalItems();
+  fixDuplicates(); // (a category or an item that was made twice becomes one)
   dropDeletedCats(); // (categories deleted before this was fixed)
   runRepeats(); // repeating entries: the months that came due since the last time
   loading.style.display = 'none';
